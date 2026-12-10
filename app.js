@@ -16,22 +16,24 @@ const grad = ctx.createLinearGradient(0, 0, 0, 180);
 grad.addColorStop(0, 'rgba(56, 189, 248, 0.35)');
 grad.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
 
+const chartDataset = {
+  label: 'Сила Fx (Н)',
+  data: Array.from({ length: 8 }, () => 0),
+  borderColor: '#38bdf8',
+  borderWidth: 2.5,
+  pointBackgroundColor: '#ffffff',
+  pointBorderColor: '#38bdf8',
+  pointRadius: 3,
+  backgroundColor: grad,
+  fill: true,
+  tension: 0.4
+};
+
 const chart = new Chart(ctx, {
   type: 'line',
   data: {
     labels: speeds,
-    datasets: Array.of({
-      label: 'Сила Fx (Н)',
-      data: Array.from({ length: 8 }, () => 0),
-      borderColor: '#38bdf8',
-      borderWidth: 2.5,
-      pointBackgroundColor: '#ffffff',
-      pointBorderColor: '#38bdf8',
-      pointRadius: 3,
-      backgroundColor: grad,
-      fill: true,
-      tension: 0.4
-    })
+    datasets: Array.of(chartDataset)
   },
   options: {
     plugins: { legend: { display: false } },
@@ -88,7 +90,7 @@ function update() {
   document.getElementById('fyType').innerText = fy < 0 ? 'прижимная ↓' : 'подъёмная ↑';
   document.getElementById('fuelOut').innerText = fuelLiters.toFixed(1) + ' л';
 
-  chart.data.datasets.at(0).data = speeds.map(v => {
+  chartDataset.data = speeds.map(v => {
     const ms = v / 3.6;
     return Math.round(0.5 * rho * ms * ms * cx * s);
   });
@@ -98,6 +100,16 @@ function update() {
 const tunnel = document.getElementById('windTunnel');
 const tCtx = tunnel.getContext('2d');
 let offset = 0;
+
+function drawWheel(wx, groundY) {
+  tCtx.fillStyle = '#060911';
+  tCtx.beginPath();
+  tCtx.arc(wx, groundY - 7, 9, 0, Math.PI * 2);
+  tCtx.fill();
+  tCtx.strokeStyle = '#38bdf8';
+  tCtx.lineWidth = 1.5;
+  tCtx.stroke();
+}
 
 function drawTunnel() {
   tunnel.width = tunnel.clientWidth;
@@ -114,7 +126,10 @@ function drawTunnel() {
   tCtx.strokeStyle = 'rgba(56, 189, 248, 0.06)';
   tCtx.lineWidth = 1;
   for (let gx = 0; gx < w; gx += 25) {
-    tCtx.beginPath(); tCtx.moveTo(gx, 0); tCtx.lineTo(gx, h); tCtx.stroke();
+    tCtx.beginPath();
+    tCtx.moveTo(gx, 0);
+    tCtx.lineTo(gx, h);
+    tCtx.stroke();
   }
 
   const groundY = h - 22;
@@ -149,23 +164,19 @@ function drawTunnel() {
     tCtx.fillRect(carX + carW - 6, groundY - carH - 5, 3, 11);
   }
 
-  Array.of(carX + 24, carX + carW - 24).forEach(wx => {
-    tCtx.fillStyle = '#060911';
-    tCtx.beginPath();
-    tCtx.arc(wx, groundY - 7, 9, 0, Math.PI * 2);
-    tCtx.fill();
-    tCtx.strokeStyle = '#38bdf8';
-    tCtx.lineWidth = 1.5;
-    tCtx.stroke();
-  });
+  drawWheel(carX + 24, groundY);
+  drawWheel(carX + carW - 24, groundY);
 
   offset = (offset + vKmh * 0.045) % 40;
+  const dashPattern = Array.of(16, 10);
+  const emptyDash = Array.of();
+
   for (let i = 0; i < 7; i++) {
     const baseY = 16 + i * 16;
     const isTurbulent = cx > 0.42 && i > 2;
     tCtx.strokeStyle = isTurbulent ? 'rgba(244, 63, 94, 0.7)' : 'rgba(56, 189, 248, 0.55)';
     tCtx.lineWidth = 1.6;
-    tCtx.setLineDash(Array.of(16, 10));
+    tCtx.setLineDash(dashPattern);
     tCtx.lineDashOffset = -offset;
 
     tCtx.beginPath();
@@ -183,108 +194,9 @@ function drawTunnel() {
     }
     tCtx.stroke();
   }
-  tCtx.setLineDash(Array.of());
+  tCtx.setLineDash(emptyDash);
   requestAnimationFrame(drawTunnel);
-}
-
-const questions = Array.of(
-  {
-    q: "Во сколько раз вырастет сила сопротивления воздуха, если скорость автомобиля увеличится в 2 раза?",
-    opts: Array.of("В 2 раза", "В 4 раза", "В 8 раз"),
-    ans: 1,
-    exp: "Верно! В формуле Fx скорость стоит в квадрате (v²), поэтому 2² = 4."
-  },
-  {
-    q: "Какой физический закон объясняет работу заднего диффузора?",
-    opts: Array.of("Закон Архимеда", "Закон Бернулли (эффект Вентури)", "Закон Гука"),
-    ans: 1,
-    exp: "Верно! При ускорении потока под днищем давление падает, создавая прижимную силу."
-  },
-  {
-    q: "Что означает отрицательное значение коэффициента Cy?",
-    opts: Array.of("Автомобиль отрывается от земли", "Создаётся прижимная сила к дороге", "Сопротивление воздуха равно нулю"),
-    ans: 1,
-    exp: "Верно! Отрицательная подъёмная сила направлена вниз — это прижимная сила."
-  },
-  {
-    q: "Почему у болидов Формулы-1 высокий коэффициент Cx (~0.85), несмотря на обтекаемость?",
-    opts: Array.of("Из-за открытых колёс и мощных антикрыльев", "Из-за тяжёлого мотора", "Из-за узких шин"),
-    ans: 0,
-    exp: "Верно! Открытые колёса и антикрылья создают огромное сопротивление ради колоссального прижима."
-  },
-  {
-    q: "Во сколько раз вырастет мощность на преодоление воздуха при росте скорости в 2 раза?",
-    opts: Array.of("В 2 раза", "В 4 раза", "В 8 раз"),
-    ans: 2,
-    exp: "Верно! Мощность P = Fx · v пропорциональна кубу скорости (v³), поэтому 2³ = 8."
-  }
-);
-
-let curQ = 0;
-let score = 0;
-
-function renderQuestion() {
-  const q = questions.at(curQ);
-  document.getElementById('quizProgress').innerText = `🧠 Вопрос ${curQ + 1} из ${questions.length}`;
-  document.getElementById('quizQuestion').innerText = q.q;
-  document.getElementById('quizFeedback').innerText = '';
-  document.getElementById('nextBtn').style.display = 'none';
-
-  const optsDiv = document.getElementById('quizOptions');
-  optsDiv.innerHTML = '';
-  q.opts.forEach((opt, idx) => {
-    const btn = document.createElement('button');
-    btn.className = 'quiz-opt';
-    btn.innerText = opt;
-    btn.onclick = () => checkAnswer(idx, btn);
-    optsDiv.appendChild(btn);
-  });
-}
-
-function checkAnswer(idx, btn) {
-  const q = questions.at(curQ);
-  const allBtns = document.querySelectorAll('.quiz-opt');
-  allBtns.forEach(b => b.disabled = true);
-
-  if (idx === q.ans) {
-    btn.classList.add('correct');
-    score++;
-    document.getElementById('quizFeedback').style.color = '#10b981';
-    document.getElementById('quizFeedback').innerText = q.exp;
-  } else {
-    btn.classList.add('wrong');
-    allBtns.item(q.ans).classList.add('correct');
-    document.getElementById('quizFeedback').style.color = '#f43f5e';
-    document.getElementById('quizFeedback').innerText = 'Не совсем так. ' + q.exp;
-  }
-  document.getElementById('nextBtn').style.display = 'block';
-}
-
-function nextQuestion() {
-  curQ++;
-  if (curQ < questions.length) {
-    renderQuestion();
-  } else {
-    document.getElementById('quizContainer').innerHTML =
-      '<h2>🏆 Тест завершён!</h2>' +
-      '<p style="font-size:16px;margin:12px 0;">Ваш результат: <b>' + score + ' из ' + questions.length + '</b></p>' +
-      '<p>Отличный показатель для защиты инженерного проекта!</p>' +
-      '<button class="main-btn" onclick="restartQuiz()">Пройти ещё раз</button>';
-  }
-}
-
-function restartQuiz() {
-  curQ = 0;
-  score = 0;
-  document.getElementById('quizContainer').innerHTML =
-    '<h2 id="quizProgress"></h2>' +
-    '<p id="quizQuestion" style="font-weight:600;font-size:15px;margin-top:8px;"></p>' +
-    '<div id="quizOptions"></div>' +
-    '<p id="quizFeedback" style="margin-top:10px;font-weight:600;"></p>' +
-    '<button class="main-btn" id="nextBtn" style="display:none;" onclick="nextQuestion()">Следующий вопрос →</button>';
-  renderQuestion();
 }
 
 update();
 drawTunnel();
-renderQuestion();
