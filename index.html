@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>AeroLab Pro</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://telegram.org"></script>
+  <script src="https://jsdelivr.net"></script>
   <style>
     :root {
       --bg: #090d16;
@@ -49,10 +49,6 @@
     .tele-sub { font-size: 11px; color: var(--accent); margin-top: 3px; }
     .badge { display: inline-block; font-size: 11px; padding: 3px 9px; border-radius: 6px; background: rgba(56,189,248,0.14); color: var(--accent); margin-bottom: 8px; font-weight: 600; }
     .formula-box { background: rgba(0,0,0,0.35); border: 1px solid var(--border); padding: 10px; border-radius: 10px; font-size: 13px; color: var(--accent); text-align: center; margin: 8px 0; }
-    .quiz-opt { display: block; width: 100%; text-align: left; padding: 12px; margin-top: 8px; border: 1px solid var(--border); border-radius: 12px; background: rgba(255,255,255,0.03); color: var(--text); font-size: 13.5px; cursor: pointer; }
-    .quiz-opt.correct { background: rgba(16,185,129,0.2); border-color: #10b981; }
-    .quiz-opt.wrong { background: rgba(244,63,94,0.2); border-color: #f43f5e; }
-    .main-btn { width: 100%; padding: 13px; border: none; border-radius: 12px; background: linear-gradient(135deg, #0284c7, #38bdf8); color: #fff; font-weight: 600; font-size: 14px; margin-top: 12px; cursor: pointer; }
     .nav-bar { position: fixed; bottom: 12px; left: 14px; right: 14px; height: 60px; background: rgba(15,23,42,0.92); border: 1px solid rgba(255,255,255,0.12); border-radius: 20px; display: flex; justify-content: space-around; align-items: center; z-index: 100; }
     .nav-item { background: none; border: none; color: var(--muted); font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; flex: 1; }
     .nav-item span.icon { font-size: 19px; }
@@ -145,20 +141,9 @@
     </div>
   </div>
 
-  <div id="tab-quiz" class="tab-content">
-    <div class="card" id="quizContainer">
-      <h2 id="quizProgress">🧠 Вопрос 1 из 5</h2>
-      <p id="quizQuestion" style="font-weight:600;font-size:15px;margin-top:8px;"></p>
-      <div id="quizOptions"></div>
-      <p id="quizFeedback" style="margin-top:10px;font-weight:600;"></p>
-      <button class="main-btn" id="nextBtn" style="display:none;" onclick="nextQuestion()">Следующий вопрос →</button>
-    </div>
-  </div>
-
   <nav class="nav-bar">
     <button class="nav-item active" onclick="switchTab('sim', this)"><span class="icon">🌬</span><span>Симулятор</span></button>
     <button class="nav-item" onclick="switchTab('info', this)"><span class="icon">📘</span><span>Теория</span></button>
-    <button class="nav-item" onclick="switchTab('quiz', this)"><span class="icon">🧠</span><span>Тест</span></button>
   </nav>
 
   <script src="app.js"></script>
