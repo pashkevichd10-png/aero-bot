@@ -1,71 +1,9 @@
-const tgScript = document.createElement('script');
-tgScript.src = 'https://' + 'telegram.org' + '/js/telegram-web-app.js';
-tgScript.onload = () => {
-  if (window.Telegram && window.Telegram.WebApp) {
-    window.Telegram.WebApp.expand();
-    window.Telegram.WebApp.setHeaderColor('#090d16');
-  }
-};
-document.head.appendChild(tgScript);
-
 function switchTab(tabId, btn) {
   document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
   document.getElementById('tab-' + tabId).classList.add('active');
   btn.classList.add('active');
 }
-
-const speeds = Array.from({ length: 8 }, (_, i) => (i + 1) * 40);
-let chart = null;
-let chartDataset = null;
-
-function initChart() {
-  const ctx = document.getElementById('aeroChart').getContext('2d');
-  const grad = ctx.createLinearGradient(0, 0, 0, 180);
-  grad.addColorStop(0, 'rgba(56, 189, 248, 0.35)');
-  grad.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
-
-  chartDataset = {
-    label: 'Сила Fx (Н)',
-    data: Array.from({ length: 8 }, () => 0),
-    borderColor: '#38bdf8',
-    borderWidth: 2.5,
-    pointBackgroundColor: '#ffffff',
-    pointBorderColor: '#38bdf8',
-    pointRadius: 3,
-    backgroundColor: grad,
-    fill: true,
-    tension: 0.4
-  };
-
-  chart = new Chart(ctx, {
-    type: 'line',
-    data: {
-      labels: speeds,
-      datasets: Array.of(chartDataset)
-    },
-    options: {
-      plugins: { legend: { display: false } },
-      scales: {
-        x: {
-          grid: { color: 'rgba(255,255,255,0.05)' },
-          title: { display: true, text: 'Скорость (км/ч)', color: '#94a3b8', font: { size: 11 } },
-          ticks: { color: '#94a3b8', font: { size: 11 } }
-        },
-        y: {
-          grid: { color: 'rgba(255,255,255,0.05)' },
-          ticks: { color: '#94a3b8', font: { size: 11 } }
-        }
-      }
-    }
-  });
-  update();
-}
-
-const chartScript = document.createElement('script');
-chartScript.src = 'https://' + 'cdn.jsdelivr.net' + '/npm/chart.js';
-chartScript.onload = initChart;
-document.head.appendChild(chartScript);
 
 function setPreset(cx, cy, s, btn) {
   document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
@@ -74,6 +12,84 @@ function setPreset(cx, cy, s, btn) {
   document.getElementById('cyRange').value = cy;
   document.getElementById('sRange').value = s;
   update();
+}
+
+function drawGraph(cx, s, curV) {
+  const canvas = document.getElementById('aeroChart');
+  canvas.width = canvas.clientWidth || 300;
+  canvas.height = 180;
+  const c = canvas.getContext('2d');
+  const w = canvas.width;
+  const h = canvas.height;
+  const padL = 42, padR = 14, padT = 16, padB = 26;
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
+
+  c.clearRect(0, 0, w, h);
+
+  const maxV = 320;
+  const rho = 1.225;
+  const maxFx = 0.5 * rho * Math.pow(maxV / 3.6, 2) * cx * s;
+  const topY = Math.max(500, Math.ceil(maxFx / 500) * 500);
+
+  c.strokeStyle = 'rgba(255,255,255,0.07)';
+  c.fillStyle = '#94a3b8';
+  c.font = '10px sans-serif';
+  c.lineWidth = 1;
+
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + (plotH * i) / 4;
+    c.beginPath(); c.moveTo(padL, y); c.lineTo(w - padR, y); c.stroke();
+    const val = Math.round(topY * (1 - i / 4));
+    c.fillText(val + ' Н', 4, y + 3);
+  }
+
+  for (let v = 40; v <= 320; v += 40) {
+    const x = padL + (v / maxV) * plotW;
+    c.beginPath(); c.moveTo(x, padT); c.lineTo(x, h - padB); c.stroke();
+    c.fillText(v, x - 8, h - 8);
+  }
+
+  const grad = c.createLinearGradient(0, padT, 0, h - padB);
+  grad.addColorStop(0, 'rgba(56, 189, 248, 0.35)');
+  grad.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
+
+  c.beginPath();
+  c.moveTo(padL, h - padB);
+  for (let v = 0; v <= maxV; v += 5) {
+    const fx = 0.5 * rho * Math.pow(v / 3.6, 2) * cx * s;
+    const x = padL + (v / maxV) * plotW;
+    const y = padT + plotH - (fx / topY) * plotH;
+    c.lineTo(x, y);
+  }
+  c.lineTo(padL + plotW, h - padB);
+  c.closePath();
+  c.fillStyle = grad;
+  c.fill();
+
+  c.beginPath();
+  for (let v = 0; v <= maxV; v += 5) {
+    const fx = 0.5 * rho * Math.pow(v / 3.6, 2) * cx * s;
+    const x = padL + (v / maxV) * plotW;
+    const y = padT + plotH - (fx / topY) * plotH;
+    if (v === 0) c.moveTo(x, y);
+    else c.lineTo(x, y);
+  }
+  c.strokeStyle = '#38bdf8';
+  c.lineWidth = 2.5;
+  c.stroke();
+
+  const curClamped = Math.min(curV, maxV);
+  const curFx = 0.5 * rho * Math.pow(curClamped / 3.6, 2) * cx * s;
+  const dotX = padL + (curClamped / maxV) * plotW;
+  const dotY = padT + plotH - (curFx / topY) * plotH;
+  c.beginPath();
+  c.arc(dotX, dotY, 5, 0, Math.PI * 2);
+  c.fillStyle = '#ffffff';
+  c.fill();
+  c.strokeStyle = '#38bdf8';
+  c.lineWidth = 2;
+  c.stroke();
 }
 
 function update() {
@@ -106,13 +122,7 @@ function update() {
   document.getElementById('fyType').innerText = fy < 0 ? 'прижимная ↓' : 'подъёмная ↑';
   document.getElementById('fuelOut').innerText = fuelLiters.toFixed(1) + ' л';
 
-  if (chart && chartDataset) {
-    chartDataset.data = speeds.map(v => {
-      const ms = v / 3.6;
-      return Math.round(0.5 * rho * ms * ms * cx * s);
-    });
-    chart.update();
-  }
+  drawGraph(cx, s, vKmh);
 }
 
 const tunnel = document.getElementById('windTunnel');
@@ -130,8 +140,8 @@ function drawWheel(wx, groundY) {
 }
 
 function drawTunnel() {
-  tunnel.width = tunnel.clientWidth;
-  tunnel.height = tunnel.clientHeight;
+  tunnel.width = tunnel.clientWidth || 300;
+  tunnel.height = 155;
   const w = tunnel.width;
   const h = tunnel.height;
 
@@ -144,19 +154,13 @@ function drawTunnel() {
   tCtx.strokeStyle = 'rgba(56, 189, 248, 0.06)';
   tCtx.lineWidth = 1;
   for (let gx = 0; gx < w; gx += 25) {
-    tCtx.beginPath();
-    tCtx.moveTo(gx, 0);
-    tCtx.lineTo(gx, h);
-    tCtx.stroke();
+    tCtx.beginPath(); tCtx.moveTo(gx, 0); tCtx.lineTo(gx, h); tCtx.stroke();
   }
 
   const groundY = h - 22;
   tCtx.strokeStyle = '#38bdf8';
   tCtx.lineWidth = 2;
-  tCtx.beginPath();
-  tCtx.moveTo(0, groundY);
-  tCtx.lineTo(w, groundY);
-  tCtx.stroke();
+  tCtx.beginPath(); tCtx.moveTo(0, groundY); tCtx.lineTo(w, groundY); tCtx.stroke();
 
   const carX = w * 0.32;
   const carW = 122;
