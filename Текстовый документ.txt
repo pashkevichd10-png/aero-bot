@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>AeroLab — Аэродинамика авто</title>
+  <script src="https://telegram.org"></script>
+  <script src="https://jsdelivr.net"></script>
+  <style>
+    :root {
+      --bg: var(--tg-theme-bg-color, #131b24);
+      --card: var(--tg-theme-secondary-bg-color, #1e2a38);
+      --text: var(--tg-theme-text-color, #ffffff);
+      --hint: var(--tg-theme-hint-color, #8fa2b7);
+      --accent: var(--tg-theme-button-color, #2ea6ff);
+      --btn-text: var(--tg-theme-button-text-color, #ffffff);
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 12px 12px 76px;
+    }
+    .tab-content { display: none; animation: fadeIn 0.2s ease; }
+    .tab-content.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    h2 { margin: 0 0 10px; font-size: 17px; display: flex; align-items: center; gap: 6px; }
+    h3 { margin: 0 0 6px; font-size: 15px; color: var(--accent); }
+    p { margin: 0 0 8px; font-size: 13.5px; line-height: 1.45; color: var(--text); }
+
+    #windTunnel {
+      width: 100%;
+      height: 130px;
+      background: #0d131a;
+      border-radius: 10px;
+      display: block;
+      margin-bottom: 10px;
+    }
+
+    .presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+    .preset-btn {
+      padding: 7px 4px;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px;
+      background: rgba(46, 166, 255, 0.15);
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .preset-btn.active { background: var(--accent); color: var(--btn-text); }
+
+    label { display: flex; justify-content: space-between; font-size: 13px; margin-top: 8px; color: var(--hint); }
+    label b { color: var(--text); }
+    input[type="range"] { width: 100%; margin: 4px 0; accent-color: var(--accent); }
+
+    .results { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .res-box { background: rgba(0,0,0,0.22); padding: 10px; border-radius: 10px; text-align: center; }
+    .res-label { font-size: 11.5px; color: var(--hint); margin-bottom: 4px; }
+    .res-val { font-size: 18px; font-weight: 700; color: var(--accent); }
+    .res-sub { font-size: 11px; color: var(--hint); margin-top: 2px; }
+
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(46, 166, 255, 0.2);
+      color: var(--accent);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .quiz-opt {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      margin-top: 8px;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 10px;
+      background: rgba(0,0,0,0.2);
+      color: var(--text);
+      font-size: 13.5px;
+      cursor: pointer;
+    }
+    .quiz-opt.correct { background: rgba(46, 204, 113, 0.25); border-color: #2ecc71; }
+    .quiz-opt.wrong { background: rgba(231, 76, 60, 0.25); border-color: #e74c3c; }
+    .main-btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent);
+      color: var(--btn-text);
+      font-weight: 600;
+      font-size: 14px;
+      margin-top: 10px;
+      cursor: pointer;
+    }
+
+    .nav-bar {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      height: 62px;
+      background: var(--card);
+      border-top: 1px solid rgba(255,255,255,0.08);
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      z-index: 100;
+    }
+    .nav-item {
+      background: none;
+      border: none;
+      color: var(--hint);
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+      flex: 1;
+    }
+    .nav-item span.icon { font-size: 20px; }
+    .nav-item.active { color: var(--accent); font-weight: 600; }
+  </style>
+</head>
+<body>
+
+  <div id="tab-sim" class="tab-content active">
+    <div class="card">
+      <h2>🌬 Аэродинамическая труба</h2>
+      <canvas id="windTunnel"></canvas>
+
+      <div class="presets">
+        <button class="preset-btn" onclick="setPreset(0.21, -0.05, 2.2, this)">Электрокар</button>
+        <button class="preset-btn active" onclick="setPreset(0.30, 0.08, 2.3, this)">Седан</button>
+        <button class="preset-btn" onclick="setPreset(0.40, 0.15, 2.7, this)">Кроссовер</button>
+        <button class="preset-btn" onclick="setPreset(0.85, -1.80, 1.5, this)">Болид Ф-1</button>
+      </div>
+
+      <label><span>Скорость потока (v):</span> <b id="vVal">120 км/ч</b></label>
+      <input type="range" id="vRange" min="20" max="340" value="120" oninput="update()">
+
+      <label><span>Коэф. сопротивления (Cx):</span> <b id="cxVal">0.30</b></label>
+      <input type="range" id="cxRange" min="0.18" max="0.95" step="0.01" value="0.30" oninput="update()">
+
+      <label><span>Коэф. подъёмной силы (Cy):</span> <b id="cyVal">0.08</b></label>
+      <input type="range" id="cyRange" min="-2.00" max="0.40" step="0.05" value="0.08" oninput="update()">
+
+      <label><span>Лобовая площадь (S):</span> <b id="sVal">2.30 м²</b></label>
+      <input type="range" id="sRange" min="1.4" max="3.5" step="0.05" value="2.30" oninput="update()">
+    </div>
+
+    <div class="card results">
+      <div class="res-box">
+        <div class="res-label">Сопротивление (Fx)</div>
+        <div class="res-val" id="fxOut">0 Н</div>
+        <div class="res-sub">сила торможения</div>
+      </div>
+      <div class="res-box">
+        <div class="res-label">Мощность на воздух</div>
+        <div class="res-val" id="pOut">0 кВт</div>
+        <div class="res-sub" id="hpOut">0 л.с.</div>
+      </div>
+      <div class="res-box">
+        <div class="res-label">Вертикальная сила (Fy)</div>
+        <div class="res-val" id="fyOut">0 Н</div>
+        <div class="res-sub" id="fyType">подъёмная</div>
+      </div>
+      <div class="res-box">
+        <div class="res-label">Расход на аэродинамику</div>
+        <div class="res-val" id="fuelOut">0 л</div>
+        <div class="res-sub">на 100 км пути</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>📈 Зависимость Fx от скорости</h2>
+      <canvas id="aeroChart" height="170"></canvas>
+    </div>
+  </div>
+
+  <div id="tab-info" class="tab-content">
+    <div class="card">
+      <h2>📘 Инженерный справочник</h2>
+      <p>Формула лобового сопротивления: <b>Fx = ½ · ρ · v² · Cx · S</b>. При росте скорости в 2 раза сопротивление воздуха растёт в <b>4 раза</b>, а затраты мощности — в <b>8 раз</b>.</p>
+    </div>
+
+    <div class="card">
+      <span class="badge">Передняя ось • Прижим</span>
+      <h3>Передний сплиттер</h3>
+      <p>Горизонтальная пластина под передним бампером. Тормозит поток воздуха сверху, создавая зону высокого давления, которая прижимает передние колёса к асфальту и улучшает управляемость в поворотах.</p>
+    </div>
+
+    <div class="card">
+      <span class="badge">Днище • Эффект Вентури</span>
+      <h3>Задний диффузор</h3>
+      <p>Расширяющийся канал в задней части днища. По закону Бернулли ускоряет поток воздуха под машиной, снижая давление под днищем и «присасывая» автомобиль к дороге почти без роста Cx.</p>
+    </div>
+
+    <div class="card">
+      <span class="badge">Задняя ось • Стабильность</span>
+      <h3>Антикрыло</h3>
+      <p>Работает как перевёрнутое крыло самолёта: поток снизу проходит более длинный путь и ускоряется, создавая разряжение. Сильно увеличивает прижимную силу (отрицательный Cy), но повышает сопротивление (Cx).</p>
+    </div>
+
+    <div class="card">
+      <span class="badge">Экономичность • Снижение Cx</span>
+      <h3>Активные жалюзи и плоское днище</h3>
+      <p>Закрывают радиатор на трассе, когда охлаждение не требуется, и убирают завихрения под кузовом. Это снижает Cx на 0.02–0.04 и экономит до 0.5 л топлива на 100 км.</p>
+    </div>
+  </div>
+
+  <div id="tab-quiz" class="tab-content">
+    <div class="card" id="quizContainer">
+      <h2 id="quizProgress">❓ Вопрос 1 из 5</h2>
+      <p id="quizQuestion" style="font-weight: 600; font-size: 15px; margin-top: 8px;"></p>
+      <div id="quizOptions"></div>
+      <p id="quizFeedback" style="margin-top: 10px; font-weight: 600;"></p>
+      <button class="main-btn" id="nextBtn" style="display:none;" onclick="nextQuestion()">Следующий вопрос →</button>
+    </div>
+  </div>
+
+  <nav class="nav-bar">
+    <button class="nav-item active" onclick="switchTab('sim', this)">
+      <span class="icon">🌬</span>
+      <span>Симулятор</span>
+    </button>
+    <button class="nav-item" onclick="switchTab('info', this)">
+      <span class="icon">📘</span>
+      <span>Элементы</span>
+    </button>
+    <button class="nav-item" onclick="switchTab('quiz', this)">
+      <span class="icon">🧠</span>
+      <span>Тест</span>
+    </button>
+  </nav>
+
+  <script>
+    if (window.Telegram && window.Telegram.WebApp) {
+      window.Telegram.WebApp.expand();
+    }
+
+    function switchTab(tabId, btn) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+      document.getElementById('tab-' + tabId).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    const speeds =;
+    const ctx = document.getElementById('aeroChart').getContext('2d');
