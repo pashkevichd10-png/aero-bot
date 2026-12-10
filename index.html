@@ -7,12 +7,11 @@
   <style>
     :root {
       --bg: #090d16;
-      --card: rgba(20, 28, 45, 0.85);
+      --card: rgba(20, 28, 45, 0.88);
       --border: rgba(255, 255, 255, 0.08);
       --text: #f1f5f9;
       --muted: #94a3b8;
       --accent: #38bdf8;
-      --glow: rgba(56, 189, 248, 0.35);
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
@@ -32,14 +31,16 @@
     h2 { margin: 0 0 12px; font-size: 15px; }
     h3 { margin: 0 0 6px; font-size: 15px; color: var(--accent); }
     p { margin: 0 0 8px; font-size: 13.5px; line-height: 1.5; color: #cbd5e1; }
-    #windTunnel { width: 100%; height: 155px; background: #060911; border: 1px solid rgba(56,189,248,0.2); border-radius: 14px; display: block; margin-bottom: 14px; }
+    canvas { width: 100%; background: #060911; border: 1px solid rgba(56,189,248,0.2); border-radius: 14px; display: block; }
+    #windTunnel { height: 155px; margin-bottom: 14px; }
+    #aeroChart { height: 180px; }
     .presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 14px; }
     .preset-btn { padding: 9px 4px; border: 1px solid var(--border); border-radius: 10px; background: rgba(255,255,255,0.04); color: var(--muted); font-size: 11.5px; font-weight: 600; cursor: pointer; }
-    .preset-btn.active { background: linear-gradient(135deg, #0284c7, #38bdf8); color: #fff; border-color: transparent; box-shadow: 0 4px 14px var(--glow); }
+    .preset-btn.active { background: linear-gradient(135deg, #0284c7, #38bdf8); color: #fff; border-color: transparent; }
     .slider-group { margin-top: 12px; }
     .slider-head { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted); margin-bottom: 6px; }
     .slider-val { font-weight: 700; color: var(--accent); background: rgba(56,189,248,0.12); padding: 2px 8px; border-radius: 6px; }
-    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    input { width: 100%; accent-color: var(--accent); }
     .telemetry { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
     .tele-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 13px; }
     .tele-title { font-size: 11.5px; color: var(--muted); margin-bottom: 6px; }
@@ -47,7 +48,7 @@
     .tele-sub { font-size: 11px; color: var(--accent); margin-top: 3px; }
     .badge { display: inline-block; font-size: 11px; padding: 3px 9px; border-radius: 6px; background: rgba(56,189,248,0.14); color: var(--accent); margin-bottom: 8px; font-weight: 600; }
     .formula-box { background: rgba(0,0,0,0.35); border: 1px solid var(--border); padding: 10px; border-radius: 10px; font-size: 13px; color: var(--accent); text-align: center; margin: 8px 0; }
-    .nav-bar { position: fixed; bottom: 12px; left: 14px; right: 14px; height: 60px; background: rgba(15,23,42,0.92); border: 1px solid rgba(255,255,255,0.12); border-radius: 20px; display: flex; justify-content: space-around; align-items: center; z-index: 100; }
+    .nav-bar { position: fixed; bottom: 12px; left: 14px; right: 14px; height: 60px; background: rgba(15,23,42,0.94); border: 1px solid rgba(255,255,255,0.12); border-radius: 20px; display: flex; justify-content: space-around; align-items: center; z-index: 100; }
     .nav-item { background: none; border: none; color: var(--muted); font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; flex: 1; }
     .nav-item span.icon { font-size: 19px; }
     .nav-item.active { color: var(--accent); font-weight: 600; }
@@ -112,7 +113,7 @@
 
     <div class="card">
       <h2>📈 График сопротивления Fx(v)</h2>
-      <canvas id="aeroChart" height="175"></canvas>
+      <canvas id="aeroChart"></canvas>
     </div>
   </div>
 
@@ -144,6 +145,6 @@
     <button class="nav-item" onclick="switchTab('info', this)"><span class="icon">📘</span><span>Теория</span></button>
   </nav>
 
-  <script src="app.js?v=2"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>
