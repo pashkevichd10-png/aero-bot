@@ -1,7 +1,12 @@
-if (window.Telegram && window.Telegram.WebApp) {
-  window.Telegram.WebApp.expand();
-  window.Telegram.WebApp.setHeaderColor('#090d16');
-}
+const tgScript = document.createElement('script');
+tgScript.src = 'https://' + 'telegram.org' + '/js/telegram-web-app.js';
+tgScript.onload = () => {
+  if (window.Telegram && window.Telegram.WebApp) {
+    window.Telegram.WebApp.expand();
+    window.Telegram.WebApp.setHeaderColor('#090d16');
+  }
+};
+document.head.appendChild(tgScript);
 
 function switchTab(tabId, btn) {
   document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
@@ -11,45 +16,56 @@ function switchTab(tabId, btn) {
 }
 
 const speeds = Array.from({ length: 8 }, (_, i) => (i + 1) * 40);
-const ctx = document.getElementById('aeroChart').getContext('2d');
-const grad = ctx.createLinearGradient(0, 0, 0, 180);
-grad.addColorStop(0, 'rgba(56, 189, 248, 0.35)');
-grad.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
+let chart = null;
+let chartDataset = null;
 
-const chartDataset = {
-  label: 'Сила Fx (Н)',
-  data: Array.from({ length: 8 }, () => 0),
-  borderColor: '#38bdf8',
-  borderWidth: 2.5,
-  pointBackgroundColor: '#ffffff',
-  pointBorderColor: '#38bdf8',
-  pointRadius: 3,
-  backgroundColor: grad,
-  fill: true,
-  tension: 0.4
-};
+function initChart() {
+  const ctx = document.getElementById('aeroChart').getContext('2d');
+  const grad = ctx.createLinearGradient(0, 0, 0, 180);
+  grad.addColorStop(0, 'rgba(56, 189, 248, 0.35)');
+  grad.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
 
-const chart = new Chart(ctx, {
-  type: 'line',
-  data: {
-    labels: speeds,
-    datasets: Array.of(chartDataset)
-  },
-  options: {
-    plugins: { legend: { display: false } },
-    scales: {
-      x: {
-        grid: { color: 'rgba(255,255,255,0.05)' },
-        title: { display: true, text: 'Скорость (км/ч)', color: '#94a3b8', font: { size: 11 } },
-        ticks: { color: '#94a3b8', font: { size: 11 } }
-      },
-      y: {
-        grid: { color: 'rgba(255,255,255,0.05)' },
-        ticks: { color: '#94a3b8', font: { size: 11 } }
+  chartDataset = {
+    label: 'Сила Fx (Н)',
+    data: Array.from({ length: 8 }, () => 0),
+    borderColor: '#38bdf8',
+    borderWidth: 2.5,
+    pointBackgroundColor: '#ffffff',
+    pointBorderColor: '#38bdf8',
+    pointRadius: 3,
+    backgroundColor: grad,
+    fill: true,
+    tension: 0.4
+  };
+
+  chart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: speeds,
+      datasets: Array.of(chartDataset)
+    },
+    options: {
+      plugins: { legend: { display: false } },
+      scales: {
+        x: {
+          grid: { color: 'rgba(255,255,255,0.05)' },
+          title: { display: true, text: 'Скорость (км/ч)', color: '#94a3b8', font: { size: 11 } },
+          ticks: { color: '#94a3b8', font: { size: 11 } }
+        },
+        y: {
+          grid: { color: 'rgba(255,255,255,0.05)' },
+          ticks: { color: '#94a3b8', font: { size: 11 } }
+        }
       }
     }
-  }
-});
+  });
+  update();
+}
+
+const chartScript = document.createElement('script');
+chartScript.src = 'https://' + 'cdn.jsdelivr.net' + '/npm/chart.js';
+chartScript.onload = initChart;
+document.head.appendChild(chartScript);
 
 function setPreset(cx, cy, s, btn) {
   document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
@@ -90,11 +106,13 @@ function update() {
   document.getElementById('fyType').innerText = fy < 0 ? 'прижимная ↓' : 'подъёмная ↑';
   document.getElementById('fuelOut').innerText = fuelLiters.toFixed(1) + ' л';
 
-  chartDataset.data = speeds.map(v => {
-    const ms = v / 3.6;
-    return Math.round(0.5 * rho * ms * ms * cx * s);
-  });
-  chart.update();
+  if (chart && chartDataset) {
+    chartDataset.data = speeds.map(v => {
+      const ms = v / 3.6;
+      return Math.round(0.5 * rho * ms * ms * cx * s);
+    });
+    chart.update();
+  }
 }
 
 const tunnel = document.getElementById('windTunnel');
