@@ -17,11 +17,11 @@ function setPreset(cx, cy, s, btn) {
 function drawGraph(cx, s, curV) {
   const canvas = document.getElementById('aeroChart');
   canvas.width = canvas.clientWidth || 300;
-  canvas.height = 180;
+  canvas.height = 185;
   const c = canvas.getContext('2d');
   const w = canvas.width;
   const h = canvas.height;
-  const padL = 42, padR = 14, padT = 16, padB = 26;
+  const padL = 46, padR = 14, padT = 14, padB = 26;
   const plotW = w - padL - padR;
   const plotH = h - padT - padB;
 
@@ -32,9 +32,10 @@ function drawGraph(cx, s, curV) {
   const maxFx = 0.5 * rho * Math.pow(maxV / 3.6, 2) * cx * s;
   const topY = Math.max(500, Math.ceil(maxFx / 500) * 500);
 
-  c.strokeStyle = 'rgba(255,255,255,0.07)';
-  c.fillStyle = '#94a3b8';
-  c.font = '10px sans-serif';
+  // Сетка как на миллиметровке
+  c.strokeStyle = '#e1e4e8';
+  c.fillStyle = '#57606a';
+  c.font = '10px monospace';
   c.lineWidth = 1;
 
   for (let i = 0; i <= 4; i++) {
@@ -50,46 +51,48 @@ function drawGraph(cx, s, curV) {
     c.fillText(v, x - 8, h - 8);
   }
 
-  const grad = c.createLinearGradient(0, padT, 0, h - padB);
-  grad.addColorStop(0, 'rgba(56, 189, 248, 0.35)');
-  grad.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
-
+  // Оси координат
+  c.strokeStyle = '#8c959f';
+  c.lineWidth = 1.2;
   c.beginPath();
-  c.moveTo(padL, h - padB);
-  for (let v = 0; v <= maxV; v += 5) {
-    const fx = 0.5 * rho * Math.pow(v / 3.6, 2) * cx * s;
-    const x = padL + (v / maxV) * plotW;
-    const y = padT + plotH - (fx / topY) * plotH;
-    c.lineTo(x, y);
-  }
-  c.lineTo(padL + plotW, h - padB);
-  c.closePath();
-  c.fillStyle = grad;
-  c.fill();
+  c.moveTo(padL, padT);
+  c.lineTo(padL, h - padB);
+  c.lineTo(w - padR, h - padB);
+  c.stroke();
 
+  // Кривая Fx(v)
   c.beginPath();
-  for (let v = 0; v <= maxV; v += 5) {
+  for (let v = 0; v <= maxV; v += 4) {
     const fx = 0.5 * rho * Math.pow(v / 3.6, 2) * cx * s;
     const x = padL + (v / maxV) * plotW;
     const y = padT + plotH - (fx / topY) * plotH;
     if (v === 0) c.moveTo(x, y);
     else c.lineTo(x, y);
   }
-  c.strokeStyle = '#38bdf8';
-  c.lineWidth = 2.5;
+  c.strokeStyle = '#0969da';
+  c.lineWidth = 2;
   c.stroke();
 
+  // Рабочая точка
   const curClamped = Math.min(curV, maxV);
   const curFx = 0.5 * rho * Math.pow(curClamped / 3.6, 2) * cx * s;
   const dotX = padL + (curClamped / maxV) * plotW;
   const dotY = padT + plotH - (curFx / topY) * plotH;
+
+  c.setLineDash(Array.of(3, 3));
+  c.strokeStyle = '#cf222e';
+  c.lineWidth = 1;
   c.beginPath();
-  c.arc(dotX, dotY, 5, 0, Math.PI * 2);
-  c.fillStyle = '#ffffff';
-  c.fill();
-  c.strokeStyle = '#38bdf8';
-  c.lineWidth = 2;
+  c.moveTo(dotX, h - padB);
+  c.lineTo(dotX, dotY);
+  c.lineTo(padL, dotY);
   c.stroke();
+  c.setLineDash(Array.of());
+
+  c.beginPath();
+  c.arc(dotX, dotY, 4, 0, Math.PI * 2);
+  c.fillStyle = '#cf222e';
+  c.fill();
 }
 
 function update() {
@@ -119,7 +122,7 @@ function update() {
   document.getElementById('pOut').innerText = pKw.toFixed(1) + ' кВт';
   document.getElementById('hpOut').innerText = pHp.toFixed(1) + ' л.с.';
   document.getElementById('fyOut').innerText = Math.abs(fy).toFixed(0) + ' Н';
-  document.getElementById('fyType').innerText = fy < 0 ? 'прижимная ↓' : 'подъёмная ↑';
+  document.getElementById('fyType').innerText = fy < 0 ? 'прижимная сила' : 'подъёмная сила';
   document.getElementById('fuelOut').innerText = fuelLiters.toFixed(1) + ' л';
 
   drawGraph(cx, s, vKmh);
@@ -130,18 +133,18 @@ const tCtx = tunnel.getContext('2d');
 let offset = 0;
 
 function drawWheel(wx, groundY) {
-  tCtx.fillStyle = '#060911';
+  tCtx.fillStyle = '#ffffff';
   tCtx.beginPath();
-  tCtx.arc(wx, groundY - 7, 9, 0, Math.PI * 2);
+  tCtx.arc(wx, groundY - 8, 8, 0, Math.PI * 2);
   tCtx.fill();
-  tCtx.strokeStyle = '#38bdf8';
+  tCtx.strokeStyle = '#1f2328';
   tCtx.lineWidth = 1.5;
   tCtx.stroke();
 }
 
 function drawTunnel() {
   tunnel.width = tunnel.clientWidth || 300;
-  tunnel.height = 155;
+  tunnel.height = 150;
   const w = tunnel.width;
   const h = tunnel.height;
 
@@ -151,53 +154,60 @@ function drawTunnel() {
 
   tCtx.clearRect(0, 0, w, h);
 
-  tCtx.strokeStyle = 'rgba(56, 189, 248, 0.06)';
+  // Координатная сетка
+  tCtx.strokeStyle = '#eaeef2';
   tCtx.lineWidth = 1;
-  for (let gx = 0; gx < w; gx += 25) {
+  for (let gx = 0; gx < w; gx += 20) {
     tCtx.beginPath(); tCtx.moveTo(gx, 0); tCtx.lineTo(gx, h); tCtx.stroke();
   }
+  for (let gy = 0; gy < h; gy += 20) {
+    tCtx.beginPath(); tCtx.moveTo(0, gy); tCtx.lineTo(w, gy); tCtx.stroke();
+  }
 
-  const groundY = h - 22;
-  tCtx.strokeStyle = '#38bdf8';
-  tCtx.lineWidth = 2;
+  // Опорная поверхность
+  const groundY = h - 20;
+  tCtx.strokeStyle = '#1f2328';
+  tCtx.lineWidth = 1.5;
   tCtx.beginPath(); tCtx.moveTo(0, groundY); tCtx.lineTo(w, groundY); tCtx.stroke();
 
-  const carX = w * 0.32;
-  const carW = 122;
+  // Контур кузова (чертёжный вид)
+  const carX = w * 0.30;
+  const carW = 120;
   const carH = 26 + (cx * 18);
 
-  const carGrad = tCtx.createLinearGradient(carX, groundY - carH, carX + carW, groundY);
-  carGrad.addColorStop(0, '#38bdf8');
-  carGrad.addColorStop(1, '#0284c7');
-
-  tCtx.fillStyle = carGrad;
+  tCtx.fillStyle = '#ddf4ff';
+  tCtx.strokeStyle = '#0969da';
+  tCtx.lineWidth = 1.8;
   tCtx.beginPath();
-  tCtx.moveTo(carX, groundY - 7);
+  tCtx.moveTo(carX, groundY - 8);
   tCtx.lineTo(carX + 10, groundY - 17);
   tCtx.quadraticCurveTo(carX + 38, groundY - carH - 14, carX + 82, groundY - carH);
   tCtx.lineTo(carX + carW, groundY - carH + 7);
-  tCtx.lineTo(carX + carW, groundY - 7);
+  tCtx.lineTo(carX + carW, groundY - 8);
   tCtx.closePath();
   tCtx.fill();
+  tCtx.stroke();
 
+  // Антикрыло
   if (cy < -0.3) {
-    tCtx.fillStyle = '#f43f5e';
-    tCtx.fillRect(carX + carW - 12, groundY - carH - 9, 16, 4);
-    tCtx.fillRect(carX + carW - 6, groundY - carH - 5, 3, 11);
+    tCtx.fillStyle = '#cf222e';
+    tCtx.fillRect(carX + carW - 12, groundY - carH - 9, 16, 3);
+    tCtx.fillRect(carX + carW - 6, groundY - carH - 6, 2, 11);
   }
 
   drawWheel(carX + 24, groundY);
   drawWheel(carX + carW - 24, groundY);
 
-  offset = (offset + vKmh * 0.045) % 40;
-  const dashPattern = Array.of(16, 10);
+  // Линии тока
+  offset = (offset + vKmh * 0.045) % 36;
+  const dashPattern = Array.of(14, 10);
   const emptyDash = Array.of();
 
-  for (let i = 0; i < 7; i++) {
-    const baseY = 16 + i * 16;
+  for (let i = 0; i < 6; i++) {
+    const baseY = 18 + i * 18;
     const isTurbulent = cx > 0.42 && i > 2;
-    tCtx.strokeStyle = isTurbulent ? 'rgba(244, 63, 94, 0.7)' : 'rgba(56, 189, 248, 0.55)';
-    tCtx.lineWidth = 1.6;
+    tCtx.strokeStyle = isTurbulent ? '#cf222e' : '#57606a';
+    tCtx.lineWidth = 1.2;
     tCtx.setLineDash(dashPattern);
     tCtx.lineDashOffset = -offset;
 
