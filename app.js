@@ -8,12 +8,14 @@ function switchTab(name, btn) {
   btn.className = 'active';
 }
 
-function setPreset(cx, cy, s, btn) {
+function setPreset(cx, cy, s, m, hp, btn) {
   document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   document.getElementById('cxIn').value = cx;
   document.getElementById('cyIn').value = cy;
   document.getElementById('sIn').value = s;
+  document.getElementById('mIn').value = m;
+  document.getElementById('hpIn').value = hp;
   calculate();
 }
 
@@ -22,24 +24,40 @@ function calculate() {
   const cx = parseFloat(document.getElementById('cxIn').value) || 0;
   const cy = parseFloat(document.getElementById('cyIn').value) || 0;
   const s = parseFloat(document.getElementById('sIn').value) || 0;
+  const m = parseFloat(document.getElementById('mIn').value) || 0;
+  const engHp = parseFloat(document.getElementById('hpIn').value) || 1;
 
   const rho = 1.225;
+  const g = 9.81;
+  const crr = 0.015;
   const vMs = v / 3.6;
 
+  // Аэродинамические силы и мощность
   const fx = 0.5 * rho * vMs * vMs * cx * s;
   const fy = 0.5 * rho * vMs * vMs * cy * s;
   const pKw = (fx * vMs) / 1000;
   const pHp = pKw * 1.36;
+  const hpShare = (pHp / engHp) * 100;
+
+  // Сопротивление качению и критическая скорость
+  const fRoll = crr * m * g;
+  const denom = rho * cx * s;
+  const vCrit = denom > 0 ? Math.sqrt((2 * fRoll) / denom) * 3.6 : 0;
+
+  // Перевод вертикальной силы в кг и расход топлива
+  const fyKg = Math.abs(fy) / g;
+  const fyType = fy < 0 ? 'прижим' : 'подъём';
   const fuel = ((fx * 100000) / 1000000) / (34 * 0.30);
 
   document.getElementById('fxRes').innerText = fx.toFixed(0) + ' Н';
-  document.getElementById('pRes').innerText = pKw.toFixed(1) + ' кВт (' + pHp.toFixed(0) + ' л.с.)';
-  const fyLabel = fy < 0 ? ' (прижим)' : ' (подъём)';
-  document.getElementById('fyRes').innerText = Math.abs(fy).toFixed(0) + ' Н' + fyLabel;
+  document.getElementById('fRollRes').innerText = fRoll.toFixed(0) + ' Н';
+  document.getElementById('vCritRes').innerText = vCrit.toFixed(0) + ' км/ч';
+  document.getElementById('pRes').innerText = pKw.toFixed(1) + ' кВт (' + hpShare.toFixed(0) + '% мотора)';
+  document.getElementById('fyRes').innerText = Math.abs(fy).toFixed(0) + ' Н (' + fyType + ' ' + fyKg.toFixed(0) + ' кг)';
   document.getElementById('fuelRes').innerText = fuel.toFixed(1) + ' л';
 
   drawCarScheme(cx, cy);
-  drawChart(cx, s, v);
+  drawChart(cx, s, v, fRoll);
 }
 
 function drawCarScheme(cx, cy) {
@@ -52,7 +70,6 @@ function drawCarScheme(cx, cy) {
 
   c.clearRect(0, 0, w, h);
 
-  // Дорога
   const roadY = 120;
   c.strokeStyle = '#94a3b8';
   c.lineWidth = 1.5;
@@ -61,7 +78,6 @@ function drawCarScheme(cx, cy) {
   c.lineTo(w - 15, roadY);
   c.stroke();
 
-  // Силуэт кузова
   const carX = Math.round(w * 0.33);
   const carW = 120;
   const carH = 26 + Math.min(24, cx * 22);
@@ -82,14 +98,12 @@ function drawCarScheme(cx, cy) {
   c.fill();
   c.stroke();
 
-  // Антикрыло при отрицательном Cy
   if (cy < -0.25) {
     c.fillStyle = '#dc2626';
     c.fillRect(carX + carW - 8, roadY - 28, 3, 7);
     c.fillRect(carX + carW - 14, roadY - 31, 15, 3);
   }
 
-  // Колёса
   const wheels = Array.of(carX + 24, carX + carW - 24);
   wheels.forEach(wx => {
     c.fillStyle = '#ffffff';
@@ -101,7 +115,6 @@ function drawCarScheme(cx, cy) {
     c.stroke();
   });
 
-  // Схематичные линии воздушного потока
   c.strokeStyle = '#64748b';
   c.lineWidth = 1.2;
   c.setLineDash(Array.of(6, 4));
@@ -126,22 +139,22 @@ function drawCarScheme(cx, cy) {
   c.setLineDash(Array.of());
 }
 
-function drawChart(cx, s, curV) {
+function drawChart(cx, s, curV, fRoll) {
   const canvas = document.getElementById('graphCanvas');
   canvas.width = canvas.clientWidth || 320;
-  canvas.height = 175;
+  canvas.height = 180;
   const c = canvas.getContext('2d');
   const w = canvas.width;
   const h = canvas.height;
 
   c.clearRect(0, 0, w, h);
 
-  const padL = 44, padR = 16, padT = 14, padB = 24;
+  const padL = 46, padR = 16, padT = 14, padB = 24;
   const gw = w - padL - padR;
   const gh = h - padT - padB;
 
   const maxV = 300;
-  const rawMaxFx = 0.5 * 1.225 * Math.pow(maxV / 3.6, 2) * cx * s;
+  const rawMaxFx = Math.max(fRoll * 1.5, 0.5 * 1.225 * Math.pow(maxV / 3.6, 2) * cx * s);
   const maxFx = Math.max(500, Math.ceil(rawMaxFx / 500) * 500);
 
   // Сетка
@@ -162,7 +175,20 @@ function drawChart(cx, s, curV) {
     c.fillText(v, x - 9, h - 6);
   }
 
-  // Кривая
+  // Линия сопротивления качению шин
+  const rollY = (h - padB) - (fRoll / maxFx) * gh;
+  if (rollY >= padT && rollY <= h - padB) {
+    c.strokeStyle = '#64748b';
+    c.lineWidth = 1.5;
+    c.setLineDash(Array.of(5, 5));
+    c.beginPath();
+    c.moveTo(padL, rollY);
+    c.lineTo(w - padR, rollY);
+    c.stroke();
+    c.setLineDash(Array.of());
+  }
+
+  // Кривая аэродинамического сопротивления
   c.strokeStyle = '#2563eb';
   c.lineWidth = 2;
   c.beginPath();
