@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Калькулятор аэродинамики автомобиля</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #f0f2f5;
+      color: #1c1e21;
+      margin: 0;
+      padding: 14px 14px 70px;
+    }
+    .container {
+      max-width: 540px;
+      margin: 0 auto;
+    }
+    .header {
+      margin-bottom: 14px;
+    }
+    .header h1 {
+      font-size: 19px;
+      margin: 0 0 4px;
+      font-weight: 600;
+    }
+    .header span {
+      font-size: 13px;
+      color: #606770;
+    }
+    .card {
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 600;
+      margin: 0 0 12px;
+      color: #1c1e21;
+    }
+    canvas {
+      width: 100%;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      display: block;
+      margin-bottom: 12px;
+    }
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .preset-btn {
+      padding: 6px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #f8fafc;
+      color: #334155;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .preset-btn:hover, .preset-btn.active {
+      background: #e2e8f0;
+      border-color: #94a3b8;
+      font-weight: 600;
+    }
+    .input-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .field label {
+      display: block;
+      font-size: 12px;
+      color: #475569;
+      margin-bottom: 4px;
+    }
+    .field input {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 14px;
+      outline: none;
+    }
+    .field input:focus {
+      border-color: #2563eb;
+    }
+    .btn-primary {
+      width: 100%;
+      padding: 10px;
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .btn-primary:active {
+      background: #1d4ed8;
+    }
+    .res-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .res-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 13.5px;
+      gap: 8px;
+    }
+    .res-list li:last-child {
+      border-bottom: none;
+    }
+    .res-list span {
+      color: #475569;
+    }
+    .res-list b {
+      color: #0f172a;
+      text-align: right;
+    }
+    .legend {
+      display: flex;
+      gap: 14px;
+      font-size: 12px;
+      color: #475569;
+      margin-top: -4px;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .line-blue { width: 14px; height: 2px; background: #2563eb; }
+    .line-gray { width: 14px; height: 0; border-top: 2px dashed #64748b; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .theory-item {
+      margin-bottom: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .theory-item:last-child {
+      border-bottom: none;
+      margin-bottom: 0;
+      padding-bottom: 0;
+    }
+    .theory-item h3 {
+      font-size: 14px;
+      margin: 0 0 4px;
+      color: #1e293b;
+    }
+    .theory-item p {
+      font-size: 13.5px;
+      margin: 0;
+      color: #475569;
+      line-height: 1.45;
+    }
+    .formula {
+      background: #f1f5f9;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-family: monospace;
+      font-size: 13px;
+      margin: 8px 0;
+    }
+    .nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: #ffffff;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      height: 52px;
+    }
+    .nav button {
+      flex: 1;
+      background: none;
+      border: none;
+      font-size: 14px;
+      color: #64748b;
+      cursor: pointer;
+    }
+    .nav button.active {
+      color: #2563eb;
+      font-weight: 600;
+      border-top: 2px solid #2563eb;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>Аэродинамика автомобиля</h1>
+      <span>Расчёт сопротивления воздуха, прижимной силы и нагрузки на двигатель</span>
+    </div>
+
+    <div id="tab-calc" class="tab-content active">
+      <div class="card">
+        <div class="card-title">Схема обтекания и параметры авто</div>
+        <canvas id="carCanvas" height="145"></canvas>
+
+        <div class="presets">
+          <button class="preset-btn active" onclick="setPreset(0.28, 0.06, 2.35, 1550, 181, this)">Toyota Camry</button>
+          <button class="preset-btn" onclick="setPreset(0.21, -0.04, 2.34, 2100, 450, this)">Tesla Model S</button>
+          <button class="preset-btn" onclick="setPreset(0.54, 0.18, 3.15, 2550, 330, this)">Mercedes G-Class</button>
+          <button class="preset-btn" onclick="setPreset(0.39, -0.85, 2.05, 1435, 525, this)">Porsche 911 GT3</button>
+        </div>
+
+        <div class="input-grid">
+          <div class="field">
+            <label>Скорость v (км/ч)</label>
+            <input type="number" id="vIn" value="110">
+          </div>
+          <div class="field">
+            <label>Площадь миделя S (м²)</label>
+            <input type="number" id="sIn" step="0.05" value="2.35">
+          </div>
+          <div class="field">
+            <label>Коэффициент Cx</label>
+            <input type="number" id="cxIn" step="0.01" value="0.28">
+          </div>
+          <div class="field">
+            <label>Коэффициент Cy</label>
+            <input type="number" id="cyIn" step="0.05" value="0.06">
+          </div>
+          <div class="field">
+            <label>Масса авто m (кг)</label>
+            <input type="number" id="mIn" step="10" value="1550">
+          </div>
+          <div class="field">
+            <label>Мощность двигателя (л.с.)</label>
+            <input type="number" id="hpIn" step="5" value="181">
+          </div>
+        </div>
+
+        <button class="btn-primary" onclick="calculate()">Рассчитать параметры</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Результаты расчёта</div>
+        <ul class="res-list">
+          <li><span>Сила сопротивления воздуха (Fx)</span> <b id="fxRes">0 Н</b></li>
+          <li><span>Сопротивление качению шин (Fкач)</span> <b id="fRollRes">0 Н</b></li>
+          <li><span>Критическая скорость (Fx > Fкач)</span> <b id="vCritRes">0 км/ч</b></li>
+          <li><span>Мощность на преодоление воздуха</span> <b id="pRes">0 кВт (0%)</b></li>
+          <li><span>Аэродинамическая нагрузка (Fy)</span> <b id="fyRes">0 Н (0 кг)</b></li>
+          <li><span>Расход топлива на воздух (на 100 км)</span> <b id="fuelRes">0 л</b></li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Сравнение сопротивления воздуха и качения</div>
+        <canvas id="graphCanvas" height="180"></canvas>
+        <div class="legend">
+          <div class="legend-item"><div class="line-blue"></div><span>Сопротивление воздуха (Fx)</span></div>
+          <div class="legend-item"><div class="line-gray"></div><span>Сопротивление шин (Fкач)</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-info" class="tab-content">
+      <div class="card">
+        <div class="card-title">Расчётные формулы</div>
+        <div class="formula">Fx = 0.5 · ρ · v² · Cx · S<br>Fy = 0.5 · ρ · v² · Cy · S<br>Fкач = Crr · m · g<br>P = Fx · v</div>
+        <p style="font-size: 13.5px; color: #475569; margin: 0;">Плотность воздуха ρ = 1.225 кг/м³, коэффициент сопротивления качению для асфальта Crr = 0.015. Точка пересечения синей кривой и пунктирной линии на графике показывает скорость, после которой аэродинамика становится главным тормозящим фактором.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Аэродинамические элементы кузова</div>
+        <div class="theory-item">
+          <h3>Передний сплиттер</h3>
+          <p>Горизонтальная пластина под передним бампером. Создаёт зону повышенного давления перед собой, увеличивая прижимную силу на передней оси.</p>
+        </div>
+        <div class="theory-item">
+          <h3>Задний диффузор</h3>
+          <p>Расширяющийся канал под задней частью днища. Ускоряет воздушный поток под автомобилем (эффект Вентури), снижая давление под кузовом.</p>
+        </div>
+        <div class="theory-item">
+          <h3>Антикрыло</h3>
+          <p>Профилированная плоскость с отрицательным углом атаки. Создаёт разрежение снизу и прижимает заднюю ось, увеличивая коэффициент Cx.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="nav">
+    <button class="active" onclick="switchTab('calc', this)">Калькулятор</button>
+    <button onclick="switchTab('info', this)">Справка</button>
+  </div>
+
+  <script src="app.js?v=15"></script>
+</body>
+</html>
