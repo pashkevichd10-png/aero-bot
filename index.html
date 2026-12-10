@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Расчёт аэродинамики автомобиля</title>
+  <title>Аэродинамика автомобиля</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -164,46 +164,55 @@
   <div class="container">
     <div class="header">
       <h1>Аэродинамика автомобиля</h1>
-      <span>Расчёт сил сопротивления и прижимной силы</span>
+      <span>Моделирование обтекания и расчёт сопротивления</span>
     </div>
 
     <div id="tab-calc" class="tab-content active">
       <div class="card">
-        <div class="card-title">Схема обтекания и исходные данные</div>
-        <canvas id="carCanvas" height="140"></canvas>
+        <div class="card-title">Схема обтекания потоком</div>
+        <canvas id="carCanvas" height="165"></canvas>
 
         <div class="presets">
-          <button class="preset-btn" onclick="setPreset(0.22, -0.04, 2.2, this)">Лифтбек</button>
-          <button class="preset-btn active" onclick="setPreset(0.30, 0.08, 2.3, this)">Седан</button>
-          <button class="preset-btn" onclick="setPreset(0.42, 0.15, 2.8, this)">Внедорожник</button>
-          <button class="preset-btn" onclick="setPreset(0.36, -0.85, 2.0, this)">Спорткар</button>
+          <button class="preset-btn" onclick="setPreset(4.7, 1.38, 28, -0.04, this)">Лифтбек</button>
+          <button class="preset-btn active" onclick="setPreset(4.6, 1.45, 36, 0.08, this)">Седан</button>
+          <button class="preset-btn" onclick="setPreset(4.5, 1.75, 52, 0.16, this)">Внедорожник</button>
+          <button class="preset-btn" onclick="setPreset(4.4, 1.25, 24, -0.85, this)">Спорткар</button>
         </div>
 
         <div class="input-grid">
           <div class="field">
             <label>Скорость v (км/ч)</label>
-            <input type="number" id="vIn" value="110">
+            <input type="number" id="vIn" value="110" oninput="calculate()">
           </div>
           <div class="field">
-            <label>Площадь миделя S (м²)</label>
-            <input type="number" id="sIn" step="0.1" value="2.3">
+            <label>Длина кузова L (м)</label>
+            <input type="number" id="lenIn" step="0.1" value="4.6" oninput="calculate()">
           </div>
           <div class="field">
-            <label>Коэффициент Cx</label>
-            <input type="number" id="cxIn" step="0.01" value="0.30">
+            <label>Высота кузова H (м)</label>
+            <input type="number" id="hIn" step="0.05" value="1.45" oninput="calculate()">
+          </div>
+          <div class="field">
+            <label>Угол лоб. стекла (°)</label>
+            <input type="number" id="angIn" step="1" value="36" oninput="calculate()">
           </div>
           <div class="field">
             <label>Коэффициент Cy</label>
-            <input type="number" id="cyIn" step="0.05" value="0.08">
+            <input type="number" id="cyIn" step="0.05" value="0.08" oninput="calculate()">
+          </div>
+          <div class="field">
+            <label>Расчётный Cx</label>
+            <input type="number" id="cxOutField" readonly style="background:#f8fafc; color:#475569;">
           </div>
         </div>
 
-        <button class="btn-primary" onclick="calculate()">Рассчитать</button>
+        <button class="btn-primary" onclick="calculate()">Пересчитать</button>
       </div>
 
       <div class="card">
         <div class="card-title">Результаты расчёта</div>
         <ul class="res-list">
+          <li><span>Площадь миделя (S)</span> <b id="sRes">0 м²</b></li>
           <li><span>Сила лобового сопротивления (Fx)</span> <b id="fxRes">0 Н</b></li>
           <li><span>Мощность на преодоление воздуха (P)</span> <b id="pRes">0 кВт (0 л.с.)</b></li>
           <li><span>Вертикальная сила (Fy)</span> <b id="fyRes">0 Н</b></li>
@@ -220,7 +229,7 @@
       <div class="card">
         <div class="card-title">Расчётные формулы</div>
         <div class="formula">Fx = 0.5 · ρ · v² · Cx · S<br>Fy = 0.5 · ρ · v² · Cy · S<br>P = Fx · v</div>
-        <p style="font-size: 13.5px; color: #475569; margin: 0;">Плотность воздуха ρ принята равной 1.225 кг/м³. При увеличении скорости в 2 раза сила сопротивления возрастает в 4 раза, а затрачиваемая мощность — в 8 раз.</p>
+        <p style="font-size: 13.5px; color: #475569; margin: 0;">Коэффициент Cx зависит от угла наклона лобового стекла и удлинения кузова (отношения длины L к высоте H). Площадь миделя S рассчитывается пропорционально высоте автомобиля.</p>
       </div>
 
       <div class="card">
@@ -246,6 +255,6 @@
     <button onclick="switchTab('info', this)">Справка</button>
   </div>
 
-  <script src="app.js?v=20"></script>
+  <script src="app.js?v=25"></script>
 </body>
 </html>
