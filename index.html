@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>AeroLab — Аэродинамика авто</title>
-  <script src="https://telegram.org"></script>
-  <script src="https://jsdelivr.net"></script>
+ <script src="https://telegram.org/js/telegram-web-app.js"></script>
+ <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     :root {
       --bg: var(--tg-theme-bg-color, #131b24);
@@ -260,5 +260,5 @@
       btn.classList.add('active');
     }
 
-    const speeds =;
+   const speeds = [40, 80, 120, 160, 200, 240, 280, 320];
     const ctx = document.getElementById('aeroChart').getContext('2d');
