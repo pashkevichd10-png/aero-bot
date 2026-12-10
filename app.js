@@ -1,166 +1,290 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>AeroLab Pro</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="https://jsdelivr.net"></script>
-  <style>
-    :root {
-      --bg: #090d16;
-      --card: rgba(20, 28, 45, 0.85);
-      --border: rgba(255, 255, 255, 0.08);
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --glow: rgba(56, 189, 248, 0.35);
+if (window.Telegram && window.Telegram.WebApp) {
+  window.Telegram.WebApp.expand();
+  window.Telegram.WebApp.setHeaderColor('#090d16');
+}
+
+function switchTab(tabId, btn) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + tabId).classList.add('active');
+  btn.classList.add('active');
+}
+
+const speeds = Array.from({ length: 8 }, (_, i) => (i + 1) * 40);
+const ctx = document.getElementById('aeroChart').getContext('2d');
+const grad = ctx.createLinearGradient(0, 0, 0, 180);
+grad.addColorStop(0, 'rgba(56, 189, 248, 0.35)');
+grad.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
+
+const chart = new Chart(ctx, {
+  type: 'line',
+  data: {
+    labels: speeds,
+    datasets: Array.of({
+      label: 'Сила Fx (Н)',
+      data: Array.from({ length: 8 }, () => 0),
+      borderColor: '#38bdf8',
+      borderWidth: 2.5,
+      pointBackgroundColor: '#ffffff',
+      pointBorderColor: '#38bdf8',
+      pointRadius: 3,
+      backgroundColor: grad,
+      fill: true,
+      tension: 0.4
+    })
+  },
+  options: {
+    plugins: { legend: { display: false } },
+    scales: {
+      x: {
+        grid: { color: 'rgba(255,255,255,0.05)' },
+        title: { display: true, text: 'Скорость (км/ч)', color: '#94a3b8', font: { size: 11 } },
+        ticks: { color: '#94a3b8', font: { size: 11 } }
+      },
+      y: {
+        grid: { color: 'rgba(255,255,255,0.05)' },
+        ticks: { color: '#94a3b8', font: { size: 11 } }
+      }
     }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: radial-gradient(circle at top right, #13223f 0%, var(--bg) 55%);
-      color: var(--text);
-      margin: 0;
-      padding: 14px 14px 86px;
-      min-height: 100vh;
+  }
+});
+
+function setPreset(cx, cy, s, btn) {
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('cxRange').value = cx;
+  document.getElementById('cyRange').value = cy;
+  document.getElementById('sRange').value = s;
+  update();
+}
+
+function update() {
+  const vKmh = +document.getElementById('vRange').value;
+  const cx = +document.getElementById('cxRange').value;
+  const cy = +document.getElementById('cyRange').value;
+  const s = +document.getElementById('sRange').value;
+
+  document.getElementById('vVal').innerText = vKmh + ' км/ч';
+  document.getElementById('cxVal').innerText = cx.toFixed(2);
+  document.getElementById('cyVal').innerText = cy.toFixed(2);
+  document.getElementById('sVal').innerText = s.toFixed(2) + ' м²';
+
+  const rho = 1.225;
+  const vMs = vKmh / 3.6;
+  const q = 0.5 * rho * vMs * vMs;
+
+  const fx = q * cx * s;
+  const fy = q * cy * s;
+  const pKw = (fx * vMs) / 1000;
+  const pHp = pKw * 1.36;
+
+  const energy100kmMJ = (fx * 100000) / 1e6;
+  const fuelLiters = energy100kmMJ / (34 * 0.30);
+
+  document.getElementById('fxOut').innerText = fx.toFixed(0) + ' Н';
+  document.getElementById('pOut').innerText = pKw.toFixed(1) + ' кВт';
+  document.getElementById('hpOut').innerText = pHp.toFixed(1) + ' л.с.';
+  document.getElementById('fyOut').innerText = Math.abs(fy).toFixed(0) + ' Н';
+  document.getElementById('fyType').innerText = fy < 0 ? 'прижимная ↓' : 'подъёмная ↑';
+  document.getElementById('fuelOut').innerText = fuelLiters.toFixed(1) + ' л';
+
+  chart.data.datasets.item(0).data = speeds.map(v => {
+    const ms = v / 3.6;
+    return Math.round(0.5 * rho * ms * ms * cx * s);
+  });
+  chart.update();
+}
+
+const tunnel = document.getElementById('windTunnel');
+const tCtx = tunnel.getContext('2d');
+let offset = 0;
+
+function drawTunnel() {
+  tunnel.width = tunnel.clientWidth;
+  tunnel.height = tunnel.clientHeight;
+  const w = tunnel.width;
+  const h = tunnel.height;
+
+  const vKmh = +document.getElementById('vRange').value;
+  const cx = +document.getElementById('cxRange').value;
+  const cy = +document.getElementById('cyRange').value;
+
+  tCtx.clearRect(0, 0, w, h);
+
+  tCtx.strokeStyle = 'rgba(56, 189, 248, 0.06)';
+  tCtx.lineWidth = 1;
+  for (let gx = 0; gx < w; gx += 25) {
+    tCtx.beginPath(); tCtx.moveTo(gx, 0); tCtx.lineTo(gx, h); tCtx.stroke();
+  }
+
+  const groundY = h - 22;
+  tCtx.strokeStyle = '#38bdf8';
+  tCtx.lineWidth = 2;
+  tCtx.beginPath();
+  tCtx.moveTo(0, groundY);
+  tCtx.lineTo(w, groundY);
+  tCtx.stroke();
+
+  const carX = w * 0.32;
+  const carW = 122;
+  const carH = 26 + (cx * 18);
+
+  const carGrad = tCtx.createLinearGradient(carX, groundY - carH, carX + carW, groundY);
+  carGrad.addColorStop(0, '#38bdf8');
+  carGrad.addColorStop(1, '#0284c7');
+
+  tCtx.fillStyle = carGrad;
+  tCtx.beginPath();
+  tCtx.moveTo(carX, groundY - 7);
+  tCtx.lineTo(carX + 10, groundY - 17);
+  tCtx.quadraticCurveTo(carX + 38, groundY - carH - 14, carX + 82, groundY - carH);
+  tCtx.lineTo(carX + carW, groundY - carH + 7);
+  tCtx.lineTo(carX + carW, groundY - 7);
+  tCtx.closePath();
+  tCtx.fill();
+
+  if (cy < -0.3) {
+    tCtx.fillStyle = '#f43f5e';
+    tCtx.fillRect(carX + carW - 12, groundY - carH - 9, 16, 4);
+    tCtx.fillRect(carX + carW - 6, groundY - carH - 5, 3, 11);
+  }
+
+  Array.of(carX + 24, carX + carW - 24).forEach(wx => {
+    tCtx.fillStyle = '#060911';
+    tCtx.beginPath();
+    tCtx.arc(wx, groundY - 7, 9, 0, Math.PI * 2);
+    tCtx.fill();
+    tCtx.strokeStyle = '#38bdf8';
+    tCtx.lineWidth = 1.5;
+    tCtx.stroke();
+  });
+
+  offset = (offset + vKmh * 0.045) % 40;
+  for (let i = 0; i < 7; i++) {
+    const baseY = 16 + i * 16;
+    const isTurbulent = cx > 0.42 && i > 2;
+    tCtx.strokeStyle = isTurbulent ? 'rgba(244, 63, 94, 0.7)' : 'rgba(56, 189, 248, 0.55)';
+    tCtx.lineWidth = 1.6;
+    tCtx.setLineDash(Array.of(16, 10));
+    tCtx.lineDashOffset = -offset;
+
+    tCtx.beginPath();
+    for (let x = 0; x <= w; x += 8) {
+      let y = baseY;
+      if (x > carX - 28 && x < carX + carW + 32 && baseY > groundY - carH - 28) {
+        const dist = Math.sin(((x - (carX - 28)) / (carW + 60)) * Math.PI);
+        y -= dist * (carH * 0.68);
+      }
+      if (x >= carX + carW && cx > 0.34 && baseY > groundY - carH - 12) {
+        y += Math.sin((x + offset * 2.2) * 0.13) * (cx * 11);
+      }
+      if (x === 0) tCtx.moveTo(x, y);
+      else tCtx.lineTo(x, y);
     }
-    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-    .header-title { font-size: 18px; font-weight: 700; }
-    .live-badge { font-size: 10px; padding: 3px 8px; border-radius: 99px; background: rgba(16,185,129,0.15); color: #10b981; border: 1px solid rgba(16,185,129,0.3); }
-    .tab-content { display: none; }
-    .tab-content.active { display: block; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 16px; margin-bottom: 14px; }
-    h2 { margin: 0 0 12px; font-size: 15px; }
-    h3 { margin: 0 0 6px; font-size: 15px; color: var(--accent); }
-    p { margin: 0 0 8px; font-size: 13.5px; line-height: 1.5; color: #cbd5e1; }
-    #windTunnel { width: 100%; height: 155px; background: #060911; border: 1px solid rgba(56,189,248,0.2); border-radius: 14px; display: block; margin-bottom: 14px; }
-    .presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 14px; }
-    .preset-btn { padding: 9px 4px; border: 1px solid var(--border); border-radius: 10px; background: rgba(255,255,255,0.04); color: var(--muted); font-size: 11.5px; font-weight: 600; cursor: pointer; }
-    .preset-btn.active { background: linear-gradient(135deg, #0284c7, #38bdf8); color: #fff; border-color: transparent; box-shadow: 0 4px 14px var(--glow); }
-    .slider-group { margin-top: 12px; }
-    .slider-head { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted); margin-bottom: 6px; }
-    .slider-val { font-weight: 700; color: var(--accent); background: rgba(56,189,248,0.12); padding: 2px 8px; border-radius: 6px; }
-    input[type="range"] { width: 100%; accent-color: var(--accent); }
-    .telemetry { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
-    .tele-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 13px; }
-    .tele-title { font-size: 11.5px; color: var(--muted); margin-bottom: 6px; }
-    .tele-num { font-size: 20px; font-weight: 700; color: #fff; }
-    .tele-sub { font-size: 11px; color: var(--accent); margin-top: 3px; }
-    .badge { display: inline-block; font-size: 11px; padding: 3px 9px; border-radius: 6px; background: rgba(56,189,248,0.14); color: var(--accent); margin-bottom: 8px; font-weight: 600; }
-    .formula-box { background: rgba(0,0,0,0.35); border: 1px solid var(--border); padding: 10px; border-radius: 10px; font-size: 13px; color: var(--accent); text-align: center; margin: 8px 0; }
-    .quiz-opt { display: block; width: 100%; text-align: left; padding: 12px; margin-top: 8px; border: 1px solid var(--border); border-radius: 12px; background: rgba(255,255,255,0.03); color: var(--text); font-size: 13.5px; cursor: pointer; }
-    .quiz-opt.correct { background: rgba(16,185,129,0.2); border-color: #10b981; }
-    .quiz-opt.wrong { background: rgba(244,63,94,0.2); border-color: #f43f5e; }
-    .main-btn { width: 100%; padding: 13px; border: none; border-radius: 12px; background: linear-gradient(135deg, #0284c7, #38bdf8); color: #fff; font-weight: 600; font-size: 14px; margin-top: 12px; cursor: pointer; }
-    .nav-bar { position: fixed; bottom: 12px; left: 14px; right: 14px; height: 60px; background: rgba(15,23,42,0.92); border: 1px solid rgba(255,255,255,0.12); border-radius: 20px; display: flex; justify-content: space-around; align-items: center; z-index: 100; }
-    .nav-item { background: none; border: none; color: var(--muted); font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; flex: 1; }
-    .nav-item span.icon { font-size: 19px; }
-    .nav-item.active { color: var(--accent); font-weight: 600; }
-  </style>
-</head>
-<body>
-  <div class="header">
-    <div class="header-title">🏎 AeroLab <span style="color:var(--accent);">Pro</span></div>
-    <div class="live-badge">● CFD Live</div>
-  </div>
+    tCtx.stroke();
+  }
+  tCtx.setLineDash(Array.of());
+  requestAnimationFrame(drawTunnel);
+}
 
-  <div id="tab-sim" class="tab-content active">
-    <div class="card">
-      <h2>🌬 Виртуальная аэротруба</h2>
-      <canvas id="windTunnel"></canvas>
-      <div class="presets">
-        <button class="preset-btn" onclick="setPreset(0.21, -0.05, 2.2, this)">Электро</button>
-        <button class="preset-btn active" onclick="setPreset(0.30, 0.08, 2.3, this)">Седан</button>
-        <button class="preset-btn" onclick="setPreset(0.40, 0.15, 2.7, this)">SUV</button>
-        <button class="preset-btn" onclick="setPreset(0.85, -1.80, 1.5, this)">Болид Ф-1</button>
-      </div>
-      <div class="slider-group">
-        <div class="slider-head"><span>Скорость потока (v)</span> <span class="slider-val" id="vVal">120 км/ч</span></div>
-        <input type="range" id="vRange" min="20" max="340" value="120" oninput="update()">
-      </div>
-      <div class="slider-group">
-        <div class="slider-head"><span>Коэф. сопротивления (Cx)</span> <span class="slider-val" id="cxVal">0.30</span></div>
-        <input type="range" id="cxRange" min="0.18" max="0.95" step="0.01" value="0.30" oninput="update()">
-      </div>
-      <div class="slider-group">
-        <div class="slider-head"><span>Коэф. подъёмной силы (Cy)</span> <span class="slider-val" id="cyVal">0.08</span></div>
-        <input type="range" id="cyRange" min="-2.00" max="0.40" step="0.05" value="0.08" oninput="update()">
-      </div>
-      <div class="slider-group">
-        <div class="slider-head"><span>Лобовая площадь (S)</span> <span class="slider-val" id="sVal">2.30 м²</span></div>
-        <input type="range" id="sRange" min="1.4" max="3.5" step="0.05" value="2.30" oninput="update()">
-      </div>
-    </div>
+const questions = Array.of(
+  {
+    q: "Во сколько раз вырастет сила сопротивления воздуха, если скорость автомобиля увеличится в 2 раза?",
+    opts: Array.of("В 2 раза", "В 4 раза", "В 8 раз"),
+    ans: 1,
+    exp: "Верно! В формуле Fx скорость стоит в квадрате (v²), поэтому 2² = 4."
+  },
+  {
+    q: "Какой физический закон объясняет работу заднего диффузора?",
+    opts: Array.of("Закон Архимеда", "Закон Бернулли (эффект Вентури)", "Закон Гука"),
+    ans: 1,
+    exp: "Верно! При ускорении потока под днищем давление падает, создавая прижимную силу."
+  },
+  {
+    q: "Что означает отрицательное значение коэффициента Cy?",
+    opts: Array.of("Автомобиль отрывается от земли", "Создаётся прижимная сила к дороге", "Сопротивление воздуха равно нулю"),
+    ans: 1,
+    exp: "Верно! Отрицательная подъёмная сила направлена вниз — это прижимная сила."
+  },
+  {
+    q: "Почему у болидов Формулы-1 высокий коэффициент Cx (~0.85), несмотря на обтекаемость?",
+    opts: Array.of("Из-за открытых колёс и мощных антикрыльев", "Из-за тяжёлого мотора", "Из-за узких шин"),
+    ans: 0,
+    exp: "Верно! Открытые колёса и антикрылья создают огромное сопротивление ради колоссального прижима."
+  },
+  {
+    q: "Во сколько раз вырастет мощность на преодоление воздуха при росте скорости в 2 раза?",
+    opts: Array.of("В 2 раза", "В 4 раза", "В 8 раз"),
+    ans: 2,
+    exp: "Верно! Мощность P = Fx · v пропорциональна кубу скорости (v³), поэтому 2³ = 8."
+  }
+);
 
-    <div class="telemetry">
-      <div class="tele-card">
-        <div class="tele-title">Сопротивление (Fx)</div>
-        <div class="tele-num" id="fxOut">0 Н</div>
-        <div class="tele-sub">сила торможения</div>
-      </div>
-      <div class="tele-card">
-        <div class="tele-title">Затраты мощности</div>
-        <div class="tele-num" id="pOut">0 кВт</div>
-        <div class="tele-sub" id="hpOut">0 л.с.</div>
-      </div>
-      <div class="tele-card">
-        <div class="tele-title">Вертикальная сила (Fy)</div>
-        <div class="tele-num" id="fyOut">0 Н</div>
-        <div class="tele-sub" id="fyType">подъёмная ↑</div>
-      </div>
-      <div class="tele-card">
-        <div class="tele-title">Расход на воздух</div>
-        <div class="tele-num" id="fuelOut">0 л</div>
-        <div class="tele-sub">на 100 км пути</div>
-      </div>
-    </div>
+let curQ = 0;
+let score = 0;
 
-    <div class="card">
-      <h2>📈 График сопротивления Fx(v)</h2>
-      <canvas id="aeroChart" height="175"></canvas>
-    </div>
-  </div>
+function renderQuestion() {
+  const q = questions.at(curQ);
+  document.getElementById('quizProgress').innerText = `🧠 Вопрос ${curQ + 1} из ${questions.length}`;
+  document.getElementById('quizQuestion').innerText = q.q;
+  document.getElementById('quizFeedback').innerText = '';
+  document.getElementById('nextBtn').style.display = 'none';
 
-  <div id="tab-info" class="tab-content">
-    <div class="card">
-      <h2>📐 Базовая физика</h2>
-      <div class="formula-box">Fx = ½ · ρ · v² · Cx · S</div>
-      <p>При увеличении скорости в <b>2 раза</b> сила сопротивления воздуха вырастает в <b>4 раза</b>, а необходимая мощность двигателя — в <b>8 раз</b> (P ~ v³).</p>
-    </div>
-    <div class="card">
-      <span class="badge">Передняя ось • Прижим</span>
-      <h3>Передний сплиттер</h3>
-      <p>Выступает из-под переднего бампера и тормозит набегающий поток сверху. Зона высокого давления прижимает переднюю ось к асфальту, убирая недостаточную поворачиваемость.</p>
-    </div>
-    <div class="card">
-      <span class="badge">Днище • Эффект Вентури</span>
-      <h3>Задний диффузор</h3>
-      <p>Расширяющийся канал под задним бампером. По закону Бернулли ускоряет воздух под плоским днищем, создавая разряжение и прижимную силу почти без роста Cx.</p>
-    </div>
-    <div class="card">
-      <span class="badge">Задняя ось • Стабильность</span>
-      <h3>Антикрыло</h3>
-      <p>Перевёрнутое авиационное крыло: ускоренный поток снизу создаёт разрежение и прижимает задние ведущие колёса, но увеличивает лобовое сопротивление.</p>
-    </div>
-  </div>
+  const optsDiv = document.getElementById('quizOptions');
+  optsDiv.innerHTML = '';
+  q.opts.forEach((opt, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'quiz-opt';
+    btn.innerText = opt;
+    btn.onclick = () => checkAnswer(idx, btn);
+    optsDiv.appendChild(btn);
+  });
+}
 
-  <div id="tab-quiz" class="tab-content">
-    <div class="card" id="quizContainer">
-      <h2 id="quizProgress">🧠 Вопрос 1 из 5</h2>
-      <p id="quizQuestion" style="font-weight:600;font-size:15px;margin-top:8px;"></p>
-      <div id="quizOptions"></div>
-      <p id="quizFeedback" style="margin-top:10px;font-weight:600;"></p>
-      <button class="main-btn" id="nextBtn" style="display:none;" onclick="nextQuestion()">Следующий вопрос →</button>
-    </div>
-  </div>
+function checkAnswer(idx, btn) {
+  const q = questions.at(curQ);
+  const allBtns = document.querySelectorAll('.quiz-opt');
+  allBtns.forEach(b => b.disabled = true);
 
-  <nav class="nav-bar">
-    <button class="nav-item active" onclick="switchTab('sim', this)"><span class="icon">🌬</span><span>Симулятор</span></button>
-    <button class="nav-item" onclick="switchTab('info', this)"><span class="icon">📘</span><span>Теория</span></button>
-    <button class="nav-item" onclick="switchTab('quiz', this)"><span class="icon">🧠</span><span>Тест</span></button>
-  </nav>
+  if (idx === q.ans) {
+    btn.classList.add('correct');
+    score++;
+    document.getElementById('quizFeedback').style.color = '#10b981';
+    document.getElementById('quizFeedback').innerText = q.exp;
+  } else {
+    btn.classList.add('wrong');
+    allBtns.item(q.ans).classList.add('correct');
+    document.getElementById('quizFeedback').style.color = '#f43f5e';
+    document.getElementById('quizFeedback').innerText = 'Не совсем так. ' + q.exp;
+  }
+  document.getElementById('nextBtn').style.display = 'block';
+}
 
-  <script src="app.js"></script>
-</body>
-</html>
+function nextQuestion() {
+  curQ++;
+  if (curQ < questions.length) {
+    renderQuestion();
+  } else {
+    document.getElementById('quizContainer').innerHTML =
+      '<h2>🏆 Тест завершён!</h2>' +
+      '<p style="font-size:16px;margin:12px 0;">Ваш результат: <b>' + score + ' из ' + questions.length + '</b></p>' +
+      '<p>Отличный показатель для защиты инженерного проекта!</p>' +
+      '<button class="main-btn" onclick="restartQuiz()">Пройти ещё раз</button>';
+  }
+}
+
+function restartQuiz() {
+  curQ = 0;
+  score = 0;
+  document.getElementById('quizContainer').innerHTML =
+    '<h2 id="quizProgress"></h2>' +
+    '<p id="quizQuestion" style="font-weight:600;font-size:15px;margin-top:8px;"></p>' +
+    '<div id="quizOptions"></div>' +
+    '<p id="quizFeedback" style="margin-top:10px;font-weight:600;"></p>' +
+    '<button class="main-btn" id="nextBtn" style="display:none;" onclick="nextQuestion()">Следующий вопрос →</button>';
+  renderQuestion();
+}
+
+update();
+drawTunnel();
+renderQuestion();
