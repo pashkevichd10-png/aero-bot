@@ -11,7 +11,7 @@
       background-color: #f0f2f5;
       color: #1c1e21;
       margin: 0;
-      padding: 14px 14px 66px;
+      padding: 14px;
     }
     .container {
       max-width: 520px;
@@ -119,45 +119,6 @@
     .res-list li:last-child { border-bottom: none; }
     .res-list span { color: #475569; }
     .res-list b { color: #0f172a; }
-    .tab-content { display: none; }
-    .tab-content.active { display: block; }
-    .theory-item {
-      margin-bottom: 12px;
-      padding-bottom: 12px;
-      border-bottom: 1px solid #f1f5f9;
-    }
-    .theory-item:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
-    .theory-item h3 { font-size: 14px; margin: 0 0 4px; }
-    .theory-item p { font-size: 13.5px; margin: 0; color: #475569; line-height: 1.45; }
-    .formula {
-      background: #f1f5f9;
-      padding: 8px 12px;
-      border-radius: 6px;
-      font-family: monospace;
-      font-size: 13px;
-      margin: 8px 0;
-    }
-    .nav {
-      position: fixed;
-      bottom: 0; left: 0; right: 0;
-      background: #ffffff;
-      border-top: 1px solid #e2e8f0;
-      display: flex;
-      height: 50px;
-    }
-    .nav button {
-      flex: 1;
-      background: none;
-      border: none;
-      font-size: 14px;
-      color: #64748b;
-      cursor: pointer;
-    }
-    .nav button.active {
-      color: #2563eb;
-      font-weight: 600;
-      border-top: 2px solid #2563eb;
-    }
   </style>
 </head>
 <body>
@@ -167,94 +128,58 @@
       <span>Моделирование обтекания и расчёт сопротивления</span>
     </div>
 
-    <div id="tab-calc" class="tab-content active">
-      <div class="card">
-        <div class="card-title">Схема обтекания потоком</div>
-        <canvas id="carCanvas" height="165"></canvas>
+    <div class="card">
+      <div class="card-title">Схема обтекания потоком</div>
+      <canvas id="carCanvas" height="165"></canvas>
 
-        <div class="presets">
-          <button class="preset-btn" onclick="setPreset(4.7, 1.38, 28, -0.04, this)">Лифтбек</button>
-          <button class="preset-btn active" onclick="setPreset(4.6, 1.45, 36, 0.08, this)">Седан</button>
-          <button class="preset-btn" onclick="setPreset(4.5, 1.75, 52, 0.16, this)">Внедорожник</button>
-          <button class="preset-btn" onclick="setPreset(4.4, 1.25, 24, -0.85, this)">Спорткар</button>
+      <div class="presets">
+        <button class="preset-btn" onclick="setPreset(4.7, 1.38, 28, -0.04, this)">Лифтбек</button>
+        <button class="preset-btn active" onclick="setPreset(4.6, 1.45, 36, 0.08, this)">Седан</button>
+        <button class="preset-btn" onclick="setPreset(4.5, 1.75, 52, 0.16, this)">Внедорожник</button>
+        <button class="preset-btn" onclick="setPreset(4.4, 1.25, 24, -0.85, this)">Спорткар</button>
+      </div>
+
+      <div class="input-grid">
+        <div class="field">
+          <label>Скорость v (км/ч)</label>
+          <input type="number" id="vIn" value="110" oninput="calculate()">
         </div>
-
-        <div class="input-grid">
-          <div class="field">
-            <label>Скорость v (км/ч)</label>
-            <input type="number" id="vIn" value="110" oninput="calculate()">
-          </div>
-          <div class="field">
-            <label>Длина кузова L (м)</label>
-            <input type="number" id="lenIn" step="0.1" value="4.6" oninput="calculate()">
-          </div>
-          <div class="field">
-            <label>Высота кузова H (м)</label>
-            <input type="number" id="hIn" step="0.05" value="1.45" oninput="calculate()">
-          </div>
-          <div class="field">
-            <label>Угол лоб. стекла (°)</label>
-            <input type="number" id="angIn" step="1" value="36" oninput="calculate()">
-          </div>
-          <div class="field">
-            <label>Коэффициент Cy</label>
-            <input type="number" id="cyIn" step="0.05" value="0.08" oninput="calculate()">
-          </div>
-          <div class="field">
-            <label>Расчётный Cx</label>
-            <input type="number" id="cxOutField" readonly style="background:#f8fafc; color:#475569;">
-          </div>
+        <div class="field">
+          <label>Длина кузова L (м)</label>
+          <input type="number" id="lenIn" step="0.1" value="4.6" oninput="calculate()">
         </div>
-
-        <button class="btn-primary" onclick="calculate()">Пересчитать</button>
+        <div class="field">
+          <label>Высота кузова H (м)</label>
+          <input type="number" id="hIn" step="0.05" value="1.45" oninput="calculate()">
+        </div>
+        <div class="field">
+          <label>Угол лоб. стекла (°)</label>
+          <input type="number" id="angIn" step="1" value="36" oninput="calculate()">
+        </div>
+        <div class="field">
+          <label>Коэффициент Cy</label>
+          <input type="number" id="cyIn" step="0.05" value="0.08" oninput="calculate()">
+        </div>
+        <div class="field">
+          <label>Расчётный Cx</label>
+          <input type="number" id="cxOutField" readonly style="background:#f8fafc; color:#475569;">
+        </div>
       </div>
 
-      <div class="card">
-        <div class="card-title">Результаты расчёта</div>
-        <ul class="res-list">
-          <li><span>Площадь миделя (S)</span> <b id="sRes">0 м²</b></li>
-          <li><span>Сила лобового сопротивления (Fx)</span> <b id="fxRes">0 Н</b></li>
-          <li><span>Мощность на преодоление воздуха (P)</span> <b id="pRes">0 кВт (0 л.с.)</b></li>
-          <li><span>Вертикальная сила (Fy)</span> <b id="fyRes">0 Н</b></li>
-        </ul>
-      </div>
-
-      <div class="card">
-        <div class="card-title">Зависимость сопротивления Fx от скорости v</div>
-        <canvas id="graphCanvas" height="170"></canvas>
-      </div>
+      <button class="btn-primary" onclick="calculate()">Пересчитать</button>
     </div>
 
-    <div id="tab-info" class="tab-content">
-      <div class="card">
-        <div class="card-title">Расчётные формулы</div>
-        <div class="formula">Fx = 0.5 · ρ · v² · Cx · S<br>Fy = 0.5 · ρ · v² · Cy · S<br>P = Fx · v</div>
-        <p style="font-size: 13.5px; color: #475569; margin: 0;">Коэффициент Cx зависит от угла наклона лобового стекла и удлинения кузова (отношения длины L к высоте H). Площадь миделя S рассчитывается пропорционально высоте автомобиля.</p>
-      </div>
-
-      <div class="card">
-        <div class="card-title">Основные аэродинамические элементы</div>
-        <div class="theory-item">
-          <h3>Передний сплиттер</h3>
-          <p>Горизонтальная плоскость под передним бампером. Создаёт зону повышенного давления перед собой, прижимая переднюю ось к дороге.</p>
-        </div>
-        <div class="theory-item">
-          <h3>Задний диффузор</h3>
-          <p>Расширяющийся канал под задней частью днища. Ускоряет поток воздуха под автомобилем (эффект Вентури), снижая давление под днищем.</p>
-        </div>
-        <div class="theory-item">
-          <h3>Антикрыло</h3>
-          <p>Профилированная плоскость с отрицательным углом атаки. Создаёт разрежение снизу и прижимает заднюю ось, увеличивая коэффициент Cx.</p>
-        </div>
-      </div>
+    <div class="card">
+      <div class="card-title">Результаты расчёта</div>
+      <ul class="res-list">
+        <li><span>Площадь миделя (S)</span> <b id="sRes">0 м²</b></li>
+        <li><span>Сила лобового сопротивления (Fx)</span> <b id="fxRes">0 Н</b></li>
+        <li><span>Мощность на преодоление воздуха (P)</span> <b id="pRes">0 кВт (0 л.с.)</b></li>
+        <li><span>Вертикальная сила (Fy)</span> <b id="fyRes">0 Н</b></li>
+      </ul>
     </div>
   </div>
 
-  <div class="nav">
-    <button class="active" onclick="switchTab('calc', this)">Калькулятор</button>
-    <button onclick="switchTab('info', this)">Справка</button>
-  </div>
-
-  <script src="app.js?v=25"></script>
+  <script src="app.js?v=30"></script>
 </body>
 </html>
