@@ -88,7 +88,7 @@ function update() {
   document.getElementById('fyType').innerText = fy < 0 ? 'прижимная ↓' : 'подъёмная ↑';
   document.getElementById('fuelOut').innerText = fuelLiters.toFixed(1) + ' л';
 
-  chart.data.datasets.item(0).data = speeds.map(v => {
+  chart.data.datasets.at(0).data = speeds.map(v => {
     const ms = v / 3.6;
     return Math.round(0.5 * rho * ms * ms * cx * s);
   });
