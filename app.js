@@ -1,10 +1,16 @@
-function showTab(name) {
+function switchTab(name, btn) {
   document.getElementById('tab-calc').className = 'tab-content';
-  document.getElementById('tab-theory').className = 'tab-content';
+  document.getElementById('tab-info').className = 'tab-content';
   document.getElementById('tab-' + name).className = 'tab-content active';
+
+  const buttons = document.querySelectorAll('.nav button');
+  buttons.forEach(b => b.className = '');
+  btn.className = 'active';
 }
 
-function fillForm(cx, cy, s) {
+function setPreset(cx, cy, s, btn) {
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
   document.getElementById('cxIn').value = cx;
   document.getElementById('cyIn').value = cy;
   document.getElementById('sIn').value = s;
@@ -17,150 +23,150 @@ function calculate() {
   const cy = parseFloat(document.getElementById('cyIn').value) || 0;
   const s = parseFloat(document.getElementById('sIn').value) || 0;
 
-  const p = 1.225;
+  const rho = 1.225;
   const vMs = v / 3.6;
 
-  const fx = 0.5 * p * vMs * vMs * cx * s;
-  const fy = 0.5 * p * vMs * vMs * cy * s;
-  const powerKw = (fx * vMs) / 1000;
-  const powerHp = powerKw * 1.36;
+  const fx = 0.5 * rho * vMs * vMs * cx * s;
+  const fy = 0.5 * rho * vMs * vMs * cy * s;
+  const pKw = (fx * vMs) / 1000;
+  const pHp = pKw * 1.36;
   const fuel = ((fx * 100000) / 1000000) / (34 * 0.30);
 
-  document.getElementById('fxRes').innerText = fx.toFixed(1);
-  document.getElementById('pRes').innerText = powerKw.toFixed(1);
-  document.getElementById('hpRes').innerText = powerHp.toFixed(1);
-  document.getElementById('fyRes').innerText = Math.abs(fy).toFixed(1);
-  document.getElementById('fyDir').innerText = fy < 0 ? 'прижимает вниз' : 'поднимает вверх';
-  document.getElementById('fuelRes').innerText = fuel.toFixed(1);
+  document.getElementById('fxRes').innerText = fx.toFixed(0) + ' Н';
+  document.getElementById('pRes').innerText = pKw.toFixed(1) + ' кВт (' + pHp.toFixed(0) + ' л.с.)';
+  const fyLabel = fy < 0 ? ' (прижим)' : ' (подъём)';
+  document.getElementById('fyRes').innerText = Math.abs(fy).toFixed(0) + ' Н' + fyLabel;
+  document.getElementById('fuelRes').innerText = fuel.toFixed(1) + ' л';
 
-  drawPaintCar(cx, cy);
-  drawSimpleGraph(cx, s, v);
+  drawCarScheme(cx, cy);
+  drawChart(cx, s, v);
 }
 
-// Рисуем "колхозную" машину из прямоугольников и стрелочки ветра
-function drawPaintCar(cx, cy) {
-  const canvas = document.getElementById('paintCanvas');
-  canvas.width = canvas.clientWidth || 300;
-  canvas.height = 140;
+function drawCarScheme(cx, cy) {
+  const canvas = document.getElementById('carCanvas');
+  canvas.width = canvas.clientWidth || 320;
+  canvas.height = 145;
   const c = canvas.getContext('2d');
   const w = canvas.width;
   const h = canvas.height;
 
   c.clearRect(0, 0, w, h);
 
-  // Асфальт
-  const roadY = 115;
-  c.fillStyle = '#808080';
-  c.fillRect(0, roadY, w, 25);
+  // Дорога
+  const roadY = 120;
+  c.strokeStyle = '#94a3b8';
+  c.lineWidth = 1.5;
+  c.beginPath();
+  c.moveTo(15, roadY);
+  c.lineTo(w - 15, roadY);
+  c.stroke();
 
-  // Координаты кузова
-  const carX = Math.round(w * 0.35);
-  const carW = 110;
-  const boxH = 22 + Math.round(cx * 20); // чем больше Cx, тем выше "кирпич"
+  // Силуэт кузова
+  const carX = Math.round(w * 0.33);
+  const carW = 120;
+  const carH = 26 + Math.min(24, cx * 22);
 
-  // Нижняя часть кузова (красный прямоугольник)
-  c.fillStyle = '#cc0000';
-  c.fillRect(carX, roadY - 12 - boxH / 2, carW, boxH / 2);
-  c.strokeStyle = '#000000';
-  c.strokeRect(carX, roadY - 12 - boxH / 2, carW, boxH / 2);
+  c.fillStyle = '#dbeafe';
+  c.strokeStyle = '#2563eb';
+  c.lineWidth = 1.8;
 
-  // Крыша (кабина)
-  c.fillStyle = '#ff3333';
-  c.fillRect(carX + 22, roadY - 12 - boxH, 60, boxH / 2);
-  c.strokeRect(carX + 22, roadY - 12 - boxH, 60, boxH / 2);
+  c.beginPath();
+  c.moveTo(carX, roadY - 8);
+  c.lineTo(carX + 6, roadY - 18);
+  c.lineTo(carX + 32, roadY - 20);
+  c.lineTo(carX + 50, roadY - carH - 8);
+  c.lineTo(carX + 95, roadY - carH - 8);
+  c.lineTo(carX + carW - 4, roadY - 22);
+  c.lineTo(carX + carW, roadY - 8);
+  c.closePath();
+  c.fill();
+  c.stroke();
 
-  // Окно
-  c.fillStyle = '#add8e6';
-  c.fillRect(carX + 27, roadY - 9 - boxH, 50, boxH / 2 - 5);
-
-  // Спойлер сзади если Cy отрицательный
-  if (cy < -0.2) {
-    c.fillStyle = '#000000';
-    c.fillRect(carX + carW - 5, roadY - 22 - boxH / 2, 3, 10);
-    c.fillRect(carX + carW - 12, roadY - 25 - boxH / 2, 16, 4);
+  // Антикрыло при отрицательном Cy
+  if (cy < -0.25) {
+    c.fillStyle = '#dc2626';
+    c.fillRect(carX + carW - 8, roadY - 28, 3, 7);
+    c.fillRect(carX + carW - 14, roadY - 31, 15, 3);
   }
 
-  // Колёса (простые круги)
-  c.fillStyle = '#222222';
-  c.beginPath(); c.arc(carX + 22, roadY - 10, 10, 0, 7); c.fill();
-  c.beginPath(); c.arc(carX + carW - 22, roadY - 10, 10, 0, 7); c.fill();
+  // Колёса
+  const wheels = Array.of(carX + 24, carX + carW - 24);
+  wheels.forEach(wx => {
+    c.fillStyle = '#ffffff';
+    c.beginPath();
+    c.arc(wx, roadY - 8, 9, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = '#334155';
+    c.lineWidth = 2;
+    c.stroke();
+  });
 
-  // Грубые ломаные линии потока воздуха со стрелочками
-  c.strokeStyle = '#0000ff';
-  c.fillStyle = '#0000ff';
-  c.lineWidth = 2;
+  // Схематичные линии воздушного потока
+  c.strokeStyle = '#64748b';
+  c.lineWidth = 1.2;
+  c.setLineDash(Array.of(6, 4));
 
   for (let i = 0; i < 4; i++) {
-    const y0 = 20 + i * 22;
+    const y0 = 24 + i * 21;
     c.beginPath();
-    c.moveTo(10, y0);
+    c.moveTo(20, y0);
 
-    // Если поток попадает в машину — ломаем линию вверх над крышей
-    if (y0 > roadY - 15 - boxH) {
-      c.lineTo(carX - 15, y0);
-      c.lineTo(carX + 20, roadY - 22 - boxH - i * 4);
-      c.lineTo(carX + carW + 10, roadY - 22 - boxH - i * 4);
-      // Если Cx большой, за машиной кривая зигзагом (типа завихрения)
-      if (cx > 0.35) {
-        c.lineTo(carX + carW + 30, y0 - 10);
-        c.lineTo(carX + carW + 50, y0 + 10);
-        c.lineTo(w - 15, y0);
-      } else {
-        c.lineTo(carX + carW + 35, y0);
-        c.lineTo(w - 15, y0);
+    if (y0 > roadY - carH - 16) {
+      c.lineTo(carX - 18, y0);
+      c.quadraticCurveTo(carX + carW / 2, roadY - carH - 26 - i * 4, carX + carW + 25, y0);
+      if (cx > 0.4) {
+        c.quadraticCurveTo(carX + carW + 45, y0 - 8, carX + carW + 65, y0 + 5);
       }
+      c.lineTo(w - 22, y0);
     } else {
-      c.lineTo(w - 15, y0);
+      c.lineTo(w - 22, y0);
     }
     c.stroke();
-
-    // Наконечник стрелки справа
-    c.beginPath();
-    c.moveTo(w - 15, y0);
-    c.lineTo(w - 23, y0 - 4);
-    c.lineTo(w - 23, y0 + 4);
-    c.fill();
   }
+  c.setLineDash(Array.of());
 }
 
-// Простой график по клеточкам
-function drawSimpleGraph(cx, s, curV) {
+function drawChart(cx, s, curV) {
   const canvas = document.getElementById('graphCanvas');
-  canvas.width = canvas.clientWidth || 300;
-  canvas.height = 170;
+  canvas.width = canvas.clientWidth || 320;
+  canvas.height = 175;
   const c = canvas.getContext('2d');
   const w = canvas.width;
   const h = canvas.height;
 
   c.clearRect(0, 0, w, h);
 
-  const padL = 40, padB = 20, padT = 10, padR = 10;
+  const padL = 44, padR = 16, padT = 14, padB = 24;
   const gw = w - padL - padR;
   const gh = h - padT - padB;
 
-  // Оси X и Y
-  c.strokeStyle = '#000000';
-  c.lineWidth = 1.5;
-  c.beginPath();
-  c.moveTo(padL, padT);
-  c.lineTo(padL, h - padB);
-  c.lineTo(w - padR, h - padB);
-  c.stroke();
-
   const maxV = 300;
-  const maxFx = Math.max(1000, 0.5 * 1.225 * Math.pow(maxV / 3.6, 2) * cx * s);
+  const rawMaxFx = 0.5 * 1.225 * Math.pow(maxV / 3.6, 2) * cx * s;
+  const maxFx = Math.max(500, Math.ceil(rawMaxFx / 500) * 500);
 
-  c.font = '11px Arial';
-  c.fillStyle = '#000000';
-  c.fillText(Math.round(maxFx) + ' Н', 2, padT + 10);
-  c.fillText('0', 25, h - padB);
-  c.fillText('300 км/ч', w - 50, h - 5);
+  // Сетка
+  c.strokeStyle = '#e2e8f0';
+  c.fillStyle = '#64748b';
+  c.font = '11px sans-serif';
+  c.lineWidth = 1;
+
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + (gh * i) / 4;
+    c.beginPath(); c.moveTo(padL, y); c.lineTo(w - padR, y); c.stroke();
+    c.fillText(Math.round(maxFx * (1 - i / 4)) + ' Н', 4, y + 4);
+  }
+
+  for (let v = 50; v <= 300; v += 50) {
+    const x = padL + (v / maxV) * gw;
+    c.beginPath(); c.moveTo(x, padT); c.lineTo(x, h - padB); c.stroke();
+    c.fillText(v, x - 9, h - 6);
+  }
 
   // Кривая
-  c.strokeStyle = '#cc0000';
+  c.strokeStyle = '#2563eb';
   c.lineWidth = 2;
   c.beginPath();
-  for (let v = 0; v <= maxV; v += 10) {
+  for (let v = 0; v <= maxV; v += 5) {
     const fx = 0.5 * 1.225 * Math.pow(v / 3.6, 2) * cx * s;
     const x = padL + (v / maxV) * gw;
     const y = (h - padB) - (fx / maxFx) * gh;
@@ -169,15 +175,16 @@ function drawSimpleGraph(cx, s, curV) {
   }
   c.stroke();
 
-  // Точка текущей скорости
+  // Текущая точка
   const vClamped = Math.min(curV, maxV);
   const curFx = 0.5 * 1.225 * Math.pow(vClamped / 3.6, 2) * cx * s;
   const dx = padL + (vClamped / maxV) * gw;
   const dy = (h - padB) - (curFx / maxFx) * gh;
 
-  c.fillStyle = '#0000ff';
-  c.fillRect(dx - 4, dy - 4, 8, 8);
+  c.fillStyle = '#dc2626';
+  c.beginPath();
+  c.arc(dx, dy, 4.5, 0, Math.PI * 2);
+  c.fill();
 }
 
 calculate();
-
