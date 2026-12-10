@@ -3,167 +3,272 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Лабораторная работа: Аэродинамика</title>
+  <title>Калькулятор аэродинамики автомобиля</title>
   <style>
+    * { box-sizing: border-box; }
     body {
-      font-family: Arial, sans-serif;
-      background-color: #dcdcdc;
-      color: #000000;
-      margin: 10px;
-      padding-bottom: 50px;
-      font-size: 14px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #f0f2f5;
+      color: #1c1e21;
+      margin: 0;
+      padding: 14px 14px 70px;
     }
-    .box {
-      background-color: #ffffff;
-      border: 2px solid #808080;
-      padding: 10px;
-      margin-bottom: 12px;
+    .container {
+      max-width: 540px;
+      margin: 0 auto;
     }
-    h2 {
-      font-size: 16px;
-      margin: 0 0 10px 0;
-      background-color: #000080;
-      color: #ffffff;
-      padding: 4px 8px;
+    .header {
+      margin-bottom: 14px;
+    }
+    .header h1 {
+      font-size: 19px;
+      margin: 0 0 4px;
+      font-weight: 600;
+    }
+    .header span {
+      font-size: 13px;
+      color: #606770;
+    }
+    .card {
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 600;
+      margin: 0 0 12px;
+      color: #1c1e21;
     }
     canvas {
-      border: 1px solid #000000;
-      background-color: #f0f8ff;
       width: 100%;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
       display: block;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
     }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      margin-bottom: 8px;
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
     }
-    td {
-      border: 1px solid #808080;
-      padding: 5px;
-    }
-    input[type="number"] {
-      width: 90px;
-      padding: 3px;
-      font-size: 14px;
-      border: 1px solid #000000;
-    }
-    button {
-      padding: 5px 10px;
+    .preset-btn {
+      padding: 6px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #f8fafc;
+      color: #334155;
       font-size: 13px;
       cursor: pointer;
-      background-color: #e0e0e0;
-      border: 2px outset #ffffff;
     }
-    button:active {
-      border-style: inset;
+    .preset-btn:hover, .preset-btn.active {
+      background: #e2e8f0;
+      border-color: #94a3b8;
+      font-weight: 600;
     }
-    .calc-btn {
-      width: 100%;
-      font-weight: bold;
-      padding: 8px;
-      background-color: #c0c0c0;
-      margin-top: 5px;
+    .input-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
     }
-    .tabs {
-      margin-bottom: 10px;
-    }
-    .tab-content {
-      display: none;
-    }
-    .tab-content.active {
+    .field label {
       display: block;
+      font-size: 12px;
+      color: #475569;
+      margin-bottom: 4px;
+    }
+    .field input {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 14px;
+      outline: none;
+    }
+    .field input:focus {
+      border-color: #2563eb;
+    }
+    .btn-primary {
+      width: 100%;
+      padding: 10px;
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .btn-primary:active {
+      background: #1d4ed8;
+    }
+    .res-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .res-list li {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 14px;
+    }
+    .res-list li:last-child {
+      border-bottom: none;
+    }
+    .res-list span {
+      color: #475569;
+    }
+    .res-list b {
+      color: #0f172a;
+    }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .theory-item {
+      margin-bottom: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .theory-item:last-child {
+      border-bottom: none;
+      margin-bottom: 0;
+      padding-bottom: 0;
+    }
+    .theory-item h3 {
+      font-size: 14px;
+      margin: 0 0 4px;
+      color: #1e293b;
+    }
+    .theory-item p {
+      font-size: 13.5px;
+      margin: 0;
+      color: #475569;
+      line-height: 1.45;
+    }
+    .formula {
+      background: #f1f5f9;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-family: monospace;
+      font-size: 13px;
+      margin: 8px 0;
+    }
+    .nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: #ffffff;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      height: 52px;
+    }
+    .nav button {
+      flex: 1;
+      background: none;
+      border: none;
+      font-size: 14px;
+      color: #64748b;
+      cursor: pointer;
+    }
+    .nav button.active {
+      color: #2563eb;
+      font-weight: 600;
+      border-top: 2px solid #2563eb;
     }
   </style>
 </head>
 <body>
+  <div class="container">
+    <div class="header">
+      <h1>Аэродинамика автомобиля</h1>
+      <span>Инженерный расчёт сопротивления и прижимной силы</span>
+    </div>
 
-  <div class="tabs">
-    <button onclick="showTab('calc')">1. Расчёт</button>
-    <button onclick="showTab('theory')">2. Формулы и теория</button>
-  </div>
+    <div id="tab-calc" class="tab-content active">
+      <div class="card">
+        <div class="card-title">Схема обтекания</div>
+        <canvas id="carCanvas" height="145"></canvas>
 
-  <!-- ВКЛАДКА 1 -->
-  <div id="tab-calc" class="tab-content active">
-    <div class="box">
-      <h2>Схема обдува автомобиля</h2>
-      <canvas id="paintCanvas" height="140"></canvas>
-      
-      <div>Быстрый выбор кузова:</div>
-      <div style="margin: 5px 0 10px 0;">
-        <button onclick="fillForm(0.22, -0.05, 2.2)">Приус</button>
-        <button onclick="fillForm(0.32, 0.08, 2.3)">Жигули / Седан</button>
-        <button onclick="fillForm(0.45, 0.15, 2.8)">Нива / Джип</button>
-        <button onclick="fillForm(0.85, -1.50, 1.5)">Формула-1</button>
+        <div class="presets">
+          <button class="preset-btn" onclick="setPreset(0.22, -0.05, 2.2, this)">Лифтбек</button>
+          <button class="preset-btn active" onclick="setPreset(0.30, 0.08, 2.3, this)">Седан</button>
+          <button class="preset-btn" onclick="setPreset(0.42, 0.15, 2.7, this)">Кроссовер</button>
+          <button class="preset-btn" onclick="setPreset(0.85, -1.60, 1.5, this)">Спортпрототип</button>
+        </div>
+
+        <div class="input-grid">
+          <div class="field">
+            <label>Скорость v (км/ч)</label>
+            <input type="number" id="vIn" value="110">
+          </div>
+          <div class="field">
+            <label>Коэффициент Cx</label>
+            <input type="number" id="cxIn" step="0.01" value="0.30">
+          </div>
+          <div class="field">
+            <label>Коэффициент Cy</label>
+            <input type="number" id="cyIn" step="0.05" value="0.08">
+          </div>
+          <div class="field">
+            <label>Площадь S (м²)</label>
+            <input type="number" id="sIn" step="0.1" value="2.3">
+          </div>
+        </div>
+
+        <button class="btn-primary" onclick="calculate()">Рассчитать параметры</button>
       </div>
 
-      <table>
-        <tr>
-          <td>Скорость машины (v), км/ч:</td>
-          <td><input type="number" id="vIn" value="100"></td>
-        </tr>
-        <tr>
-          <td>Коэф. сопротивления (Cx):</td>
-          <td><input type="number" id="cxIn" step="0.01" value="0.32"></td>
-        </tr>
-        <tr>
-          <td>Коэф. подъёмной силы (Cy):</td>
-          <td><input type="number" id="cyIn" step="0.05" value="0.08"></td>
-        </tr>
-        <tr>
-          <td>Площадь лба (S), м²:</td>
-          <td><input type="number" id="sIn" step="0.1" value="2.3"></td>
-        </tr>
-      </table>
+      <div class="card">
+        <div class="card-title">Результаты расчёта</div>
+        <ul class="res-list">
+          <li><span>Сила лобового сопротивления (Fx)</span> <b id="fxRes">0 Н</b></li>
+          <li><span>Затраты мощности на воздух (P)</span> <b id="pRes">0 кВт (0 л.с.)</b></li>
+          <li><span>Вертикальная сила (Fy)</span> <b id="fyRes">0 Н</b></li>
+          <li><span>Расход топлива на воздух (на 100 км)</span> <b id="fuelRes">0 л</b></li>
+        </ul>
+      </div>
 
-      <button class="calc-btn" onclick="calculate()">РАССЧИТАТЬ</button>
+      <div class="card">
+        <div class="card-title">График зависимости Fx от скорости</div>
+        <canvas id="graphCanvas" height="175"></canvas>
+      </div>
     </div>
 
-    <div class="box">
-      <h2>Результаты вычислений</h2>
-      <table>
-        <tr>
-          <td>Сила сопротивления воздуха (Fx):</td>
-          <td><b id="fxRes">0</b> Н</td>
-        </tr>
-        <tr>
-          <td>Затраты мощности двигателя (P):</td>
-          <td><b id="pRes">0</b> кВт (<span id="hpRes">0</span> л.с.)</td>
-        </tr>
-        <tr>
-          <td>Прижимная / подъёмная сила (Fy):</td>
-          <td><b id="fyRes">0</b> Н (<span id="fyDir">-</span>)</td>
-        </tr>
-        <tr>
-          <td>Расход бензина на воздух (на 100 км):</td>
-          <td><b id="fuelRes">0</b> л</td>
-        </tr>
-      </table>
-    </div>
+    <div id="tab-info" class="tab-content">
+      <div class="card">
+        <div class="card-title">Расчётные формулы</div>
+        <div class="formula">Fx = 0.5 · ρ · v² · Cx · S<br>Fy = 0.5 · ρ · v² · Cy · S<br>P = Fx · v</div>
+        <p style="font-size: 13.5px; color: #475569; margin: 0;">Плотность воздуха ρ принята равной 1.225 кг/м³. При росте скорости в 2 раза сопротивление воздуха увеличивается в 4 раза, а затрачиваемая мощность — в 8 раз.</p>
+      </div>
 
-    <div class="box">
-      <h2>График силы сопротивления Fx от скорости</h2>
-      <canvas id="graphCanvas" height="170"></canvas>
+      <div class="card">
+        <div class="card-title">Основные элементы</div>
+        <div class="theory-item">
+          <h3>Передний сплиттер</h3>
+          <p>Горизонтальная пластина под передним бампером. Создаёт зону повышенного давления перед собой, увеличивая прижимную силу на передней оси.</p>
+        </div>
+        <div class="theory-item">
+          <h3>Задний диффузор</h3>
+          <p>Расширяющийся канал под задней частью днища. Ускоряет воздушный поток под автомобилем (эффект Вентури), снижая давление под кузовом.</p>
+        </div>
+        <div class="theory-item">
+          <h3>Антикрыло</h3>
+          <p>Профилированная плоскость с отрицательным углом атаки. Создаёт разрежение снизу и прижимает заднюю ось, увеличивая коэффициент Cx.</p>
+        </div>
+      </div>
     </div>
   </div>
 
-  <!-- ВКЛАДКА 2 -->
-  <div id="tab-theory" class="tab-content">
-    <div class="box">
-      <h2>Основные формулы</h2>
-      <p><b>Fx = 0.5 * p * v^2 * Cx * S</b> — сила лобового сопротивления (p = 1.225 кг/м³).</p>
-      <p><b>Fy = 0.5 * p * v^2 * Cy * S</b> — подъёмная или прижимная сила.</p>
-      <p><b>P = Fx * v</b> — мощность, которая тратится только на то, чтобы раздвигать воздух.</p>
-    </div>
-    <div class="box">
-      <h2>Элементы аэродинамики</h2>
-      <p><b>Сплиттер</b> — губа под передним бампером, прижимает морду к дороге.</p>
-      <p><b>Диффузор</b> — вырез под задним бампером, ускоряет воздух под дном (эффект Вентури) и присасывает машину к асфальту.</p>
-      <p><b>Спойлер / Антикрыло</b> — перевёрнутое крыло, давит на заднюю ось, но тормозит машину.</p>
-    </div>
+  <div class="nav">
+    <button class="active" onclick="switchTab('calc', this)">Калькулятор</button>
+    <button onclick="switchTab('info', this)">Справка</button>
   </div>
 
-  <script src="app.js?v=10"></script>
+  <script src="app.js?v=12"></script>
 </body>
 </html>
-
